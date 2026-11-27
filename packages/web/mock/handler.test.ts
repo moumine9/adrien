@@ -145,6 +145,12 @@ describe('mock API', () => {
     expect(get<AdrsResponse>('/api/w/adrien/adrs', 'workspaces').body.results.length).toBeGreaterThan(3);
   });
 
+  it('gives the demo decisions no change-history link: the demo repository is not on a forge', () => {
+    for (const row of get<AdrsResponse>('/api/adrs').body.results) {
+      expect(get<AdrResponse>(`/api/adrs/${row.id}`).body.history_url).toBeNull();
+    }
+  });
+
   it('answers the flat routes with WORKSPACE_REQUIRED when there are several workspaces', () => {
     for (const url of ['/api/meta', '/api/adrs', '/api/adrs/ADR-0001', '/api/graph', '/api/check']) {
       const r = get<ApiError>(url, 'workspaces');

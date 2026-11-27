@@ -85,3 +85,8 @@ the one `adrien show --json` describes:
   default branch to read. Otherwise it is the time of the last commit in this checkout that touched the file, since a
   clone resets file times (an ADR that only the default branch holds takes that branch's last commit instead). `null` when
   it cannot be known, as in a shallow clone.
+
+`GET /api/adrs/:id` also carries `history_url`: the forge page listing the commits of the ADR's file on the default branch,
+when the log repository's `origin` is on a host whose name contains `github` or `gitlab` (github.com, GitHub Enterprise,
+GitLab). It is `null` for any other host, an SSH host alias, a default branch that exists only locally, an ADR that is not
+on the default branch, and a log outside git. `adrien show` prints the same link on a `history:` line.

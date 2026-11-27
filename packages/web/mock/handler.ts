@@ -217,7 +217,8 @@ function getAdr(view: View, id: string): AdrResponse | null {
   const deleted = change?.kind === 'deleted';
   const working = (change && !deleted ? change.current : base) ?? null;
   const stamp = working ? stampOf(working) : { revision: null, modifiedAt: null };
-  return { id, ...stamp, revision: deleted ? null : stamp.revision, base, pending };
+  // The demo's repository is not on a forge, so no change-history link (as the real API gives for a non-forge origin).
+  return { id, ...stamp, revision: deleted ? null : stamp.revision, history_url: null, base, pending };
 }
 
 function graphOf(view: View): GraphResponse {
