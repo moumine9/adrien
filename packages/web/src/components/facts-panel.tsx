@@ -48,7 +48,16 @@ function AdrLink({ id, node }: { id: string; node: GraphNode | undefined }) {
   );
 }
 
-export function FactsPanel({ file, nodes }: { file: AdrFile; nodes: Map<string, GraphNode> }) {
+export function FactsPanel({
+  file,
+  nodes,
+  historyUrl,
+}: {
+  file: AdrFile;
+  nodes: Map<string, GraphNode>;
+  /** The forge page listing the commits of the file; no fact when null. */
+  historyUrl?: string | null;
+}) {
   const m = file.meta;
   const origin = ORIGIN[m.origin];
   const due = isReviewDue(m);
@@ -116,12 +125,7 @@ export function FactsPanel({ file, nodes }: { file: AdrFile; nodes: Map<string, 
                 {m.sources.map((s) => (
                   <li key={s}>
                     {/^https?:\/\//i.test(s) ? (
-                      <a
-                        href={s}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 break-all font-semibold underline decoration-2 underline-offset-2"
-                      >
+                      <a href={s} target="_blank" rel="noopener noreferrer" className="external-link">
                         {s}
                         <ExternalLink aria-hidden className="size-3.5 shrink-0" />
                       </a>
@@ -144,6 +148,14 @@ export function FactsPanel({ file, nodes }: { file: AdrFile; nodes: Map<string, 
           <Fact label="File">
             <span className="font-mono text-sm">{file.path}</span>
           </Fact>
+          {historyUrl && (
+            <Fact label="Change history">
+              <a href={historyUrl} target="_blank" rel="noopener noreferrer" className="external-link">
+                See the changes on {new URL(historyUrl).host}
+                <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+              </a>
+            </Fact>
+          )}
         </dl>
       </section>
 

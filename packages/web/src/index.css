@@ -359,6 +359,11 @@
   @apply hover:underline hover:decoration-2 hover:underline-offset-4;
 }
 
+/* A link to another site: its text underlined, with an external-link icon after it. */
+@utility external-link {
+  @apply inline-flex items-center gap-1 break-all font-semibold underline decoration-2 underline-offset-2;
+}
+
 /* The keyboard focus outline, in place of the browser's. */
 @utility focus-ring {
   @apply outline-none focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring;
