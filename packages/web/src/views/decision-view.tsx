@@ -157,7 +157,7 @@ export function DecisionView() {
           )}
         </section>
         <aside className="space-y-6 lg:col-span-4">
-          <FactsPanel file={primary} nodes={nodes} />
+          <FactsPanel file={primary} nodes={nodes} historyUrl={data.history_url} />
           <LineageList chain={chain} currentId={m.id} />
         </aside>
       </div>

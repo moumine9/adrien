@@ -1,6 +1,7 @@
 import {
   AdrIndex,
   AdrienError,
+  adrHistoryUrl,
   type Context,
   EXPORT_FORMATS,
   type ExportFormat,
@@ -196,7 +197,8 @@ export function createApp(opts: ApiOptions): Hono {
   route('adrs/:id', async (c, { ctx }, view) => {
     // The route always matches an id: the helper's path is a plain string, so Hono cannot type the parameter.
     const id = c.req.param('id') as string;
-    return c.json(adrOf(view, id, (await modifiedAtById(ctx.logRoot, view)).get(id) ?? null));
+    const modified = (await modifiedAtById(ctx.logRoot, view)).get(id) ?? null;
+    return c.json(adrOf(view, id, modified, await adrHistoryUrl(ctx.logRoot, view, id)));
   });
 
   route('graph', (c, _workspace, view) => c.json(graphOf(view)));

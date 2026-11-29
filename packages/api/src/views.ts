@@ -47,7 +47,12 @@ export function metaOf(workspace: Workspace, view: LogView, version: string): Me
 
 const fileOf = (adr: Adr): AdrFile => ({ meta: adr.meta, body: adr.body, path: adr.path });
 
-export function adrOf(view: LogView, id: string, modifiedAt: string | null = null): AdrResponse {
+export function adrOf(
+  view: LogView,
+  id: string,
+  modifiedAt: string | null = null,
+  historyUrl: string | null = null,
+): AdrResponse {
   const base = view.base.find((a) => a.meta.id === id);
   const change = view.pending.find((c) => c.id === id);
   if (!base && !change) throw new AdrienError('ADR_NOT_FOUND', `No ADR ${id} in the log`);
@@ -55,6 +60,7 @@ export function adrOf(view: LogView, id: string, modifiedAt: string | null = nul
     id,
     revision: workingRevision(view, id),
     modifiedAt,
+    history_url: historyUrl,
     base: base ? fileOf(base) : null,
     pending: change ? { kind: change.kind, ...(change.current ? fileOf(change.current) : {}) } : null,
   };

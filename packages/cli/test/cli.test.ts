@@ -399,6 +399,24 @@ test('show prints the ADR and fails with exit 2 on an unknown id', async () => {
   expect(missing.stderr).toBe('adrien: No ADR ADR-0099 in the log\n');
 });
 
+test('show links the ADR to its change history on the forge, on a history line and in --json', async () => {
+  const root = log({ 'docs/adr/ADR-0001-a.md': adrText({ id: 'ADR-0001', title: 'A' }) });
+  initRepo(root);
+  git(root, 'remote', 'add', 'origin', 'git@github.com:o/r.git');
+  git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  const link = 'https://github.com/o/r/commits/main/docs/adr/ADR-0001-a.md';
+  expect((await run(root, 'show', 'ADR-0001')).stdout).toContain(`\nhistory: ${link}\n`);
+  const json = JSON.parse((await run(root, '--json', 'show', 'ADR-0001')).stdout);
+  expect(json).toMatchObject({ id: 'ADR-0001', history_url: link });
+});
+
+test('show prints no history line without a remote, and --json has a null history_url', async () => {
+  const root = log({ 'docs/adr/ADR-0001-a.md': adrText({ id: 'ADR-0001', title: 'A' }) });
+  expect((await run(root, 'show', 'ADR-0001')).stdout).not.toContain('history:');
+  const json = JSON.parse((await run(root, '--json', 'show', 'ADR-0001')).stdout);
+  expect(json).toHaveProperty('history_url', null);
+});
+
 test('outside any config: exit 2 with the init hint and no stack trace', async () => {
   const result = await run(tmpDir(), 'list');
   expect(result.code).toBe(2);

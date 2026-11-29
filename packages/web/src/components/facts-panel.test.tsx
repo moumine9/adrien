@@ -52,3 +52,28 @@ test('the decisions an exception departs from are listed on its page, as plain r
   expect(screen.getByText('Exception to')).toBeTruthy();
   expect(screen.getByText('common/ADR-0004').closest('a')).toBeNull();
 });
+
+const HISTORY = 'https://github.com/o/r/commits/main/docs/adr/ADR-0001-a.md';
+
+function renderWithHistory(historyUrl: string | null | undefined) {
+  return render(
+    <MemoryRouter>
+      <FactsPanel file={fileWithRelated([])} nodes={new Map()} historyUrl={historyUrl} />
+    </MemoryRouter>,
+  );
+}
+
+test('links the change history of the decision on its forge, in a new tab', () => {
+  renderWithHistory(HISTORY);
+  expect(screen.getByText('Change history')).toBeTruthy();
+  const link = screen.getByRole('link', { name: 'See the changes on github.com' });
+  expect(link.getAttribute('href')).toBe(HISTORY);
+  expect(link.getAttribute('target')).toBe('_blank');
+  expect(link.getAttribute('rel')).toContain('noreferrer');
+  expect(link.querySelector('svg')).not.toBeNull();
+});
+
+test.each([null, undefined])('has no change-history fact when the link is %s', (historyUrl) => {
+  renderWithHistory(historyUrl);
+  expect(screen.queryByText('Change history')).toBeNull();
+});

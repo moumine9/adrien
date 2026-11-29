@@ -269,6 +269,42 @@ describe('GET /api/adrs/:id', () => {
   });
 });
 
+describe('GET /api/adrs/:id history_url', () => {
+  const HISTORY = 'https://github.com/o/r/commits/main/docs/adr/ADR-0001-dates.md';
+
+  /** A log in a git repo, with origin/main at HEAD when a remote is given. */
+  function forgeLog(remote: string | null): string {
+    const root = filesLog();
+    initRepo(root);
+    if (remote) {
+      git(root, 'remote', 'add', 'origin', remote);
+      git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    }
+    return root;
+  }
+
+  test('links the ADR to the history of its file on the forge', async () => {
+    const { status, body } = await get<AdrResponse>(forgeLog('git@github.com:o/r.git'), '/api/adrs/ADR-0001');
+    expect(status).toBe(200);
+    expect(body.history_url).toBe(HISTORY);
+  });
+
+  test('gives the same link under its workspace', async () => {
+    const root = forgeLog('git@github.com:o/r.git');
+    const logs = [
+      { name: 'acme', log: root },
+      { name: 'other', log: filesLog() },
+    ];
+    const { body } = await get<AdrResponse>(root, '/api/w/acme/adrs/ADR-0001', { logs });
+    expect(body.history_url).toBe(HISTORY);
+  });
+
+  test('gives null in a repo without a remote', async () => {
+    const { body } = await get<AdrResponse>(forgeLog(null), '/api/adrs/ADR-0001');
+    expect(body.history_url).toBeNull();
+  });
+});
+
 describe('GET /api/graph', () => {
   test('one node per ADR, one edge per supersession or link, both ends present', async () => {
     const { status, body } = await get<GraphResponse>(filesLog(), '/api/graph');

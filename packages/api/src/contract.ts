@@ -58,6 +58,8 @@ export interface AdrFile {
 /** `GET /api/adrs/:id` */
 export interface AdrResponse extends Stamp {
   id: string;
+  /** The forge page listing the commits of this ADR's file on the default branch; null when it cannot be known. */
+  history_url: string | null;
   /** The binding version on the default branch (null for an ADR that only exists in this checkout). */
   base: AdrFile | null;
   /** The difference in this checkout, never binding. `deleted` carries no file. */
