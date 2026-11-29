@@ -35,7 +35,11 @@ being asked. Each step shows the manual commands it replaces.
    `gh release view vX.Y.Z --json tagName,url`.
 7. Check the Docker image. On the same tag, the Docker workflow waits until npm serves the package, smoke-tests the
    image built from it, then publishes `ghcr.io/moumine9/adrien:X.Y.Z` and `:latest` for amd64 and arm64.
-   `docker buildx imagetools inspect ghcr.io/moumine9/adrien:X.Y.Z` lists both platforms once it has finished.
+   `docker buildx imagetools inspect ghcr.io/moumine9/adrien:X.Y.Z` lists both platforms once it has finished. When the
+   repository has a `DOCKERHUB_USERNAME` variable and a `DOCKERHUB_TOKEN` secret (an access token with write access, in
+   Settings, Secrets and variables, Actions), the workflow then copies the same images, with the same tags and digests, to
+   `docker.io/<DOCKERHUB_USERNAME>/adrien` (`scripts/copy-to-docker-hub.mjs`). Without the variable it skips that copy;
+   with the variable but no valid token, the job fails after ghcr is published.
 
 ## The changelog rule
 
