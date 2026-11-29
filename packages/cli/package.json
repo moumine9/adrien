@@ -1,6 +1,6 @@
 {
   "name": "adrien",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "AI-native Architecture Decision Records: a CLI and MCP server that tells developers and AI agents which decisions govern their code, and why.",
   "type": "module",
   "bin": {

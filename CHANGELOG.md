@@ -1,3 +1,5 @@
+## [0.12.1](https://github.com/moumine9/adrien/compare/v0.12.0...v0.12.1) (2026-11-29)
+
 ## [0.12.0](https://github.com/moumine9/adrien/compare/v0.11.0...v0.12.0) (2026-11-29)
 
 ### Features
