@@ -1,14 +1,14 @@
 ---
 id: ADR-0039
 title: An ADR links to its change history on the forge instead of Adrien reading git history
-status: proposed
+status: accepted
 date: 2026-11-27
 tags: [workflow]
 components: [core, web]
 code: [core:src/repo-url.ts, web:src/components/facts-panel.tsx]
+review_rule: The API, the web and MCP never serve an ADR's past versions or commit messages; a history link is built only from a remote-tracking default branch and never carries the remote's user information.
 related: [ADR-0002, ADR-0023, ADR-0027]
 origin: agent
-review_rule: "The API, the web and MCP never serve an ADR's past versions or commit messages; a history link is built only from a remote-tracking default branch and never carries the remote's user information."
 ---
 
 ## Context
