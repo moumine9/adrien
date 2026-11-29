@@ -5,6 +5,7 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
+      - compose.yaml
       - scripts/docker-smoke.sh
       - .github/workflows/docker.yml
   workflow_dispatch:
@@ -20,6 +21,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+      # The compose file for your own computer must stay valid; it refuses to render without a token and a log.
+      - name: Check the compose file
+        run: docker compose -f compose.yaml config -q
+        env:
+          ADRIEN_TOKEN: compose-check-token
+          ADRIEN_LOG: https://example.com/decisions.git
       - uses: docker/setup-buildx-action@v3
       # The image installs the published adrien package from npm, not this checkout. So this proves that the Dockerfile
       # builds and that the released server starts and enforces its token. Changes under packages/ reach the image only
@@ -33,6 +40,14 @@ jobs:
           build-args: ADRIEN_PACKAGE=adrien@latest
       - name: Smoke test the container
         run: bash scripts/docker-smoke.sh adrien:test
+      # A release publishes amd64 and arm64: check here that both build, so a tag does not find out first.
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          platforms: linux/amd64,linux/arm64
+          build-args: ADRIEN_PACKAGE=adrien@latest
 
   publish:
     if: github.event_name == 'push'
@@ -87,10 +102,13 @@ jobs:
           build-args: ADRIEN_PACKAGE=adrien@${{ steps.names.outputs.version }}
       - name: Smoke test the release image
         run: bash scripts/docker-smoke.sh adrien:test
+      # Apple Silicon and other arm64 machines pull the arm64 image; the package is plain JavaScript, so it builds the same.
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
+          platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: ADRIEN_PACKAGE=adrien@${{ steps.names.outputs.version }}
