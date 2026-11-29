@@ -9,3 +9,4 @@ packages/cli/README.md
 coverage/
 packages/web/.shots/
 CLAUDE.local.md
+.env
