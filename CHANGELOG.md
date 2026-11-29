@@ -1,3 +1,23 @@
+## [0.12.0](https://github.com/moumine9/adrien/compare/v0.11.0...v0.12.0) (2026-11-29)
+
+### Features
+
+* **cli:** adrien init asks for the parent of the ADR folder (`--adr-parent` answers it) and keeps new ADRs in `adrien-docs/<workspace>` instead of `docs/adr`; an existing `docs/adr` holding ADRs is kept ([e5cddcd](https://github.com/moumine9/adrien/commit/e5cddcdc775e0824383c03776fb073349b3bebd6))
+* **docker:** publish an arm64 image too ([57b30a1](https://github.com/moumine9/adrien/commit/57b30a184b83fa18f338d19bfefb75f87e0bb927))
+* give each ADR a link to its change history ([9d547a3](https://github.com/moumine9/adrien/commit/9d547a3f4d8340bff4f218ccecac68419692c7f0))
+* list the decisions anchored elsewhere in a file's component ([68e1808](https://github.com/moumine9/adrien/commit/68e180812f13fbe218e56a84b0b69b1e7b2ee7b9))
+* **mcp:** tell agents to apply a rule to the code they change ([159f4a2](https://github.com/moumine9/adrien/commit/159f4a29244fb8ca199dd7d736d2d70209a888aa))
+* move the ADR folder when renaming a workspace ([8616db5](https://github.com/moumine9/adrien/commit/8616db512dcc07f955a4d98368e508db0fa0101f))
+* run Adrien on your own computer with docker compose ([911fd57](https://github.com/moumine9/adrien/commit/911fd579f06edd16f9082375be413965cf455fb6))
+* **web:** link an ADR's change history ([135f144](https://github.com/moumine9/adrien/commit/135f144112f433bb2bd1c16b878b4bef3c2c7f6d))
+* **web:** name the workspace next to the folder it reads ([b75cdd6](https://github.com/moumine9/adrien/commit/b75cdd6acb94ba9e8c6a3ab1844a80eca0e603a8))
+* **web:** show a loading bar while data is fetched ([02414dd](https://github.com/moumine9/adrien/commit/02414dd9fd718eb66dd244e5d9cf2f4e8921bbef))
+* **web:** show the lineage of a decision ([9992f6f](https://github.com/moumine9/adrien/commit/9992f6f898d20e2d25bfa9d9ab09790593b147c7))
+
+### Bug Fixes
+
+* **cli:** write an AGENTS.md block that passes markdownlint ([325a2f3](https://github.com/moumine9/adrien/commit/325a2f32e368a29ba2086f0c93baf624a98ef875))
+
 ## [0.11.0](https://github.com/moumine9/adrien/compare/v0.10.0...v0.11.0) (2026-11-24)
 
 A workspace can be renamed, with every reachable reference rewritten and a catch-up for logs renamed elsewhere. A decision can record an exception when it is proposed.
