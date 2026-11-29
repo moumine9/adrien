@@ -68,6 +68,9 @@ src/Invoices/Invoice.ts [billing-service]
     rule: Invoices are read and written through the repository, never the document client.
 ```
 
+Accepted decisions of the same component that are anchored to other paths follow, under `nearby`: they do not bind the
+file, but one of them may be meant to.
+
 **4. Approve by merging.** `adrien accept ADR-0007`, commit, and merge the merge request.
 
 ## Use it from an AI agent
@@ -83,13 +86,15 @@ Run from the code repo (or log repo). Any MCP client that speaks stdio works the
 
 `init`, `new`, `list`, `show`, `search`, `for`, `review`, `check`, `lint`, `export`, `accept`, `status`, `supersede`, `renumber`, `rename-workspace`, `sync`, `update`, `backup`, `mcp`, `serve`.
 Run `adrien <command> --help`. Add `--json` for machine-readable output. `adrien update --check` compares your version with the latest on npm; `adrien update` installs it when adrien is a global install (other installs get the command to run), after backing up the decision files (see `adrien backup` in the format reference). `adrien serve` starts a read-only
-[local HTTP API](https://github.com/moumine9/adrien/blob/main/docs/api.md) on `127.0.0.1:4310`. To run it for a team, see
+[local HTTP API](https://github.com/moumine9/adrien/blob/main/docs/api.md) on `127.0.0.1:4310`. To run it for a team, or
+in Docker so that it starts with your computer, see
 [self-hosting](https://github.com/moumine9/adrien/blob/main/docs/self-hosting.md).
 
 ## Documentation
 
 The [format reference](https://github.com/moumine9/adrien/blob/main/docs/format.md) covers the ADR format, the config
-files, anchors, and how approval works.
+files, anchors, and how approval works. [Review in CI](https://github.com/moumine9/adrien/blob/main/docs/ci.md) shows how
+a GitHub or GitLab job comments on a merge request with the decisions that govern its files.
 
 Adrien keeps its own architecture decisions in
 [`docs/decisions`](https://github.com/moumine9/adrien/tree/main/docs/decisions), and its CI runs `adrien check` on them.
@@ -97,7 +102,7 @@ Adrien keeps its own architecture decisions in
 ## Status
 
 Early. What exists today: the format, the CLI, the MCP server, and `adrien serve`, a read-only HTTP API that also
-serves a web visualizer and can be self-hosted for a team.
+serves a web visualizer. It can be self-hosted for a team, or run in Docker on your own computer.
 
 ## License
 
