@@ -2,8 +2,7 @@
 
 ### Features
 
-* **cli:** ask for the parent of the ADR folder in adrien init ([e5cddcd](https://github.com/moumine9/adrien/commit/e5cddcdc775e0824383c03776fb073349b3bebd6))
-* **core:** build the forge history link of an ADR ([930adb3](https://github.com/moumine9/adrien/commit/930adb37e2b2a7f9dfec7ec8df847228cff75c68))
+* **cli:** adrien init asks for the parent of the ADR folder (`--adr-parent` answers it) and keeps new ADRs in `adrien-docs/<workspace>` instead of `docs/adr`; an existing `docs/adr` holding ADRs is kept ([e5cddcd](https://github.com/moumine9/adrien/commit/e5cddcdc775e0824383c03776fb073349b3bebd6))
 * **docker:** publish an arm64 image too ([57b30a1](https://github.com/moumine9/adrien/commit/57b30a184b83fa18f338d19bfefb75f87e0bb927))
 * give each ADR a link to its change history ([9d547a3](https://github.com/moumine9/adrien/commit/9d547a3f4d8340bff4f218ccecac68419692c7f0))
 * list the decisions anchored elsewhere in a file's component ([68e1808](https://github.com/moumine9/adrien/commit/68e180812f13fbe218e56a84b0b69b1e7b2ee7b9))
@@ -17,9 +16,7 @@
 
 ### Bug Fixes
 
-* **cli:** keep a docs/adr whose ADR files cannot be read ([4748aba](https://github.com/moumine9/adrien/commit/4748aba9a0768acb80ddbb97d1ee09a8f7b9a278))
 * **cli:** write an AGENTS.md block that passes markdownlint ([325a2f3](https://github.com/moumine9/adrien/commit/325a2f32e368a29ba2086f0c93baf624a98ef875))
-* **core:** serialize new ADRs with a move of the ADR folder ([0d4e072](https://github.com/moumine9/adrien/commit/0d4e0720f18a80f5bb62f1039f5bbcb8c33f2d1e))
 
 ## [0.11.0](https://github.com/moumine9/adrien/compare/v0.10.0...v0.11.0) (2026-11-24)
 
