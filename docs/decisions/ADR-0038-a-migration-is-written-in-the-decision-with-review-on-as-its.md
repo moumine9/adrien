@@ -1,13 +1,13 @@
 ---
 id: ADR-0038
 title: A migration is written in the decision, with review_on as its end
-status: proposed
+status: accepted
 date: 2026-11-27
 tags: [workflow]
 components: [mcp]
 code: [mcp:src/tools.ts]
-related: [ADR-0002, ADR-0016]
 review_rule: Agents are told to apply a review_rule to the code they write or change, and no frontmatter key changes what binds over time.
+related: [ADR-0002, ADR-0016]
 origin: agent
 ---
 
