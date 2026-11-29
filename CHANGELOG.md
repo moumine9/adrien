@@ -1,3 +1,13 @@
+## [0.12.1](https://github.com/moumine9/adrien/compare/v0.12.0...v0.12.1) (2026-11-29)
+
+### Documentation
+
+* the README shows how to run the web visualizer in Docker, started again with your computer and its data in a Docker volume ([9d8956c](https://github.com/moumine9/adrien/commit/9d8956cd52be8a126f546d891d9c682b966f1a37))
+
+### Continuous Integration
+
+* **docker:** the release workflow can also copy its images to Docker Hub; it stays off until the repository has a `DOCKERHUB_USERNAME` variable and a `DOCKERHUB_TOKEN` secret ([218d5c3](https://github.com/moumine9/adrien/commit/218d5c35ab7ca9f61b9af3c60ad8260cdadfcc8f))
+
 ## [0.12.0](https://github.com/moumine9/adrien/compare/v0.11.0...v0.12.0) (2026-11-29)
 
 ### Features
