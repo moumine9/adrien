@@ -26,7 +26,7 @@ const REPO = {
     '',
     '## Anchors',
     '',
-    'See the [API](api.md#endpoints), [self-hosting](self-hosting.md) and [the README](../README.md#install).',
+    'See the [API](api.md#endpoints), [self-hosting](self-hosting.md), [CI](ci.md) and [the README](../README.md#install).',
     '',
     '<script>alert("x")</script>',
     '',
@@ -36,6 +36,7 @@ const REPO = {
   'docs/api.md': '# Local HTTP API\n\n## Endpoints\n\nBack to the [format](format.md).\n',
   'docs/self-hosting.md': '# Self-hosting\n\n<div class="x">raw block</div>\n',
   'docs/releasing.md': '# Releasing\n\nTag a version.\n',
+  'docs/ci.md': '# Adrien review in CI\n\nPost the comment.\n',
 };
 
 /** Renders the fixture repository into a fresh output folder and returns the folder. `extra` adds or replaces files. */
@@ -69,6 +70,7 @@ test('relative .md links are rewritten to the generated pages and keep their anc
   const format = read(out, 'format.html');
   expect(format).toContain('href="api.html#endpoints"');
   expect(format).toContain('href="self-hosting.html"');
+  expect(format).toContain('href="ci.html"');
   expect(format).toContain('href="index.html#install"');
   expect(read(out, 'api.html')).toContain('href="format.html"');
   // Site-relative links only: a link to a Markdown file on GitHub (the "Source" line) is allowed.

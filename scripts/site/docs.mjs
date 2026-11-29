@@ -17,6 +17,7 @@ const NPM_URL = 'https://www.npmjs.com/package/adrien';
 export const DOC_PAGES = [
   { source: 'README.md', out: 'index.html', label: 'Overview' },
   { source: 'docs/format.md', out: 'format.html', label: 'ADR format' },
+  { source: 'docs/ci.md', out: 'ci.html', label: 'Review in CI' },
   { source: 'docs/api.md', out: 'api.html', label: 'Local HTTP API' },
   { source: 'docs/self-hosting.md', out: 'self-hosting.html', label: 'Self-hosting' },
   { source: 'docs/releasing.md', out: 'releasing.html', label: 'Releasing' },
