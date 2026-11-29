@@ -42,6 +42,44 @@ docker run -d --name adrien -p 4310:4310 -v /srv/decisions:/log \
 
 The image checks itself with `GET /healthz`, which needs no token and shows nothing.
 
+## On your own computer
+
+To have the visualizer start with your computer and keep everything inside Docker, use the `compose.yaml` at the root
+of this repository. It runs the published image, starts it again whenever Docker starts (`restart: unless-stopped`),
+publishes the port on this computer only, and keeps the cloned logs and their search index in a Docker volume named
+`adrien-data`. Fetch it into an empty folder with
+`curl -O https://raw.githubusercontent.com/moumine9/adrien/main/compose.yaml`.
+
+1. Turn on "Start Docker Desktop when you sign in" in Docker Desktop's settings (on Linux, enable the Docker service at
+   boot).
+2. Next to `compose.yaml`, write a `.env` file, and keep it out of git:
+
+   ```sh
+   ADRIEN_TOKEN=<a long random string, for example from: openssl rand -hex 24>
+   ADRIEN_LOG=https://github.com/acme/decisions.git
+   # Only for a private log: a token that can read it (GitHub or GitLab).
+   ADRIEN_GIT_TOKEN=<token>
+   ```
+
+   `ADRIEN_LOG` takes the entries described in [Several logs](#several-logs), separated by `;`. Each one is a git URL,
+   cloned into the volume and fetched every five minutes, so nothing is kept on your disk outside Docker.
+
+3. Run `docker compose up -d` and open `http://localhost:4310`. The browser asks for the token once per session: any
+   user name, and the token as the password.
+
+If `docker compose up` or `docker compose pull` reports `no matching manifest for linux/arm64` (Apple Silicon), the
+release you pull has no arm64 image: build it with
+`docker build -t ghcr.io/moumine9/adrien:latest https://github.com/moumine9/adrien.git`, then run
+`docker compose up -d`.
+
+- Update to the newest release: `docker compose pull && docker compose up -d`.
+- Stop it: `docker compose stop`. It then stays stopped, even after a restart, until `docker compose up -d`.
+- Erase its data: `docker compose down -v` removes the container and the `adrien-data` volume.
+
+The git token reaches git through a credential helper, so it never becomes part of a log's URL. Git offers it to every
+host your logs are on, a common log named by URL included, so give it read access to those repositories only. The
+server stays read-only: decisions are still proposed and approved in your forge.
+
 ## Without Docker
 
 ```sh

@@ -1,0 +1,31 @@
+# Adrien on your own computer: the web visualizer, started again with Docker, its data in a Docker volume.
+# Put ADRIEN_TOKEN and ADRIEN_LOG in a .env file next to this one, then `docker compose up -d`.
+# See "On your own computer" in docs/self-hosting.md.
+name: adrien
+
+services:
+  adrien:
+    image: ghcr.io/moumine9/adrien:latest
+    # Started again whenever Docker starts, unless you stopped it yourself.
+    restart: unless-stopped
+    # Reachable from this computer only. The token still protects it if this line is changed.
+    ports:
+      - "127.0.0.1:4310:4310"
+    environment:
+      ADRIEN_TOKEN: ${ADRIEN_TOKEN:?set ADRIEN_TOKEN in .env}
+      # One git URL, or name=URL entries separated by ";". Each log is cloned into the volume.
+      ADRIEN_LOG: ${ADRIEN_LOG:?set ADRIEN_LOG in .env}
+      # For a private log: a token git hands to the forge as the password. It never becomes part of the log's URL.
+      ADRIEN_GIT_TOKEN: ${ADRIEN_GIT_TOKEN:-}
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: credential.helper
+      GIT_CONFIG_VALUE_0: >-
+        !f() { test "$$1" = get && test -n "$$ADRIEN_GIT_TOKEN" &&
+        echo username=x-access-token && echo "password=$$ADRIEN_GIT_TOKEN"; }; f
+    volumes:
+      - adrien-data:/data
+
+volumes:
+  adrien-data:
+    # A fixed name, so `docker volume` commands and the docs' `docker run -v adrien-data:/data` find the same volume.
+    name: adrien-data
