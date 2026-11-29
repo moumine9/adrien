@@ -35,6 +35,8 @@ Needs Node 22.13 or later.
 npx adrien --help        # or: npm install -g adrien
 ```
 
+Only want the web visualizer? [Run it in Docker](#run-it-in-docker), with no Node.js to install.
+
 ## Quickstart
 
 **1. Create the log**, in the repo that will hold your decisions (or inside a monorepo):
@@ -82,12 +84,31 @@ claude mcp add adrien -- npx -y adrien mcp
 Run from the code repo (or log repo). Any MCP client that speaks stdio works the same way. The agent gets six tools:
 `adr_for_files`, `adr_search`, `adr_list`, `adr_get`, `adr_propose` and `adr_propose_change`.
 
+## Run it in Docker
+
+The web visualizer can run in a container that starts again whenever Docker starts, with the cloned logs and their
+search index kept in a Docker volume. The image is `ghcr.io/moumine9/adrien`, for amd64 and arm64 (Apple Silicon). In an
+empty folder:
+
+```sh
+curl -O https://raw.githubusercontent.com/moumine9/adrien/main/compose.yaml
+echo "ADRIEN_TOKEN=$(openssl rand -hex 24)" > .env
+echo "ADRIEN_LOG=https://github.com/acme/decisions.git" >> .env   # the git URL of your log
+docker compose up -d
+```
+
+Open `http://localhost:4310`. The browser asks for the token from `.env` once per session, as the password (any user
+name). The port is open to this computer only. It reads the log from its git host and fetches it every five minutes, so
+a change you have not pushed does not show. For a private log, add a token that can read it as `ADRIEN_GIT_TOKEN` in
+`.env`. To have it start with your computer, turn on "Start Docker Desktop when you sign in" in Docker Desktop's
+settings. `docker compose pull && docker compose up -d` updates it. The details, and how to serve a team from a server,
+are in [self-hosting](https://github.com/moumine9/adrien/blob/main/docs/self-hosting.md).
+
 ## Commands
 
 `init`, `new`, `list`, `show`, `search`, `for`, `review`, `check`, `lint`, `export`, `accept`, `status`, `supersede`, `renumber`, `rename-workspace`, `sync`, `update`, `backup`, `mcp`, `serve`.
 Run `adrien <command> --help`. Add `--json` for machine-readable output. `adrien update --check` compares your version with the latest on npm; `adrien update` installs it when adrien is a global install (other installs get the command to run), after backing up the decision files (see `adrien backup` in the format reference). `adrien serve` starts a read-only
-[local HTTP API](https://github.com/moumine9/adrien/blob/main/docs/api.md) on `127.0.0.1:4310`. To run it for a team, or
-in Docker so that it starts with your computer, see
+[local HTTP API](https://github.com/moumine9/adrien/blob/main/docs/api.md) on `127.0.0.1:4310`. To run it for a team, see
 [self-hosting](https://github.com/moumine9/adrien/blob/main/docs/self-hosting.md).
 
 ## Documentation

@@ -73,7 +73,8 @@ release you pull predates the arm64 images: pull a newer one, or build the image
 `docker build -t ghcr.io/moumine9/adrien:latest https://github.com/moumine9/adrien.git`, then run
 `docker compose up -d`.
 
-- Update to the newest release: `docker compose pull && docker compose up -d`.
+- Update to the newest release: `docker compose pull && docker compose up -d`. To stay on one release instead, replace
+  `latest` in `compose.yaml` with its version, such as `0.12.0`.
 - Stop it: `docker compose stop`. It then stays stopped, even after a restart, until `docker compose up -d`.
 - Erase its data: `docker compose down -v` removes the container and the `adrien-data` volume.
 
