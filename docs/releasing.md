@@ -33,6 +33,9 @@ being asked. Each step shows the manual commands it replaces.
    while npm does not show the new version yet. The release workflow publishes the package with provenance and creates
    the GitHub Release, with that version's `CHANGELOG.md` entry as its notes. Manually: `npm view adrien version` and
    `gh release view vX.Y.Z --json tagName,url`.
+7. Check the Docker image. On the same tag, the Docker workflow waits until npm serves the package, smoke-tests the
+   image built from it, then publishes `ghcr.io/moumine9/adrien:X.Y.Z` and `:latest` for amd64 and arm64.
+   `docker buildx imagetools inspect ghcr.io/moumine9/adrien:X.Y.Z` lists both platforms once it has finished.
 
 ## The changelog rule
 

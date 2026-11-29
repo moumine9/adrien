@@ -12,9 +12,10 @@ merge requests and approved by merging, and the server only shows what is in git
 
 ## With Docker
 
-From the first release that includes the Docker workflow, a prebuilt image is published to GitHub Container Registry as
-`ghcr.io/moumine9/adrien:<version>`, and `:latest` points at the newest release. Use it in place of `adrien` in the
-commands below, or build it yourself from the Dockerfile as shown here.
+Each release publishes a prebuilt image to GitHub Container Registry as `ghcr.io/moumine9/adrien:<version>`, for amd64
+and arm64 (Apple Silicon), and `:latest` points at the newest release. Releases 0.5.0 to 0.11.0 have an amd64 image
+only, and earlier ones have none. Use it in place of `adrien` in the commands below, or build it yourself from the
+Dockerfile as shown here.
 
 ```sh
 docker build -t adrien --build-arg ADRIEN_PACKAGE=adrien@latest https://github.com/moumine9/adrien.git
@@ -68,7 +69,7 @@ publishes the port on this computer only, and keeps the cloned logs and their se
    user name, and the token as the password.
 
 If `docker compose up` or `docker compose pull` reports `no matching manifest for linux/arm64` (Apple Silicon), the
-release you pull has no arm64 image: build it with
+release you pull predates the arm64 images: pull a newer one, or build the image yourself with
 `docker build -t ghcr.io/moumine9/adrien:latest https://github.com/moumine9/adrien.git`, then run
 `docker compose up -d`.
 

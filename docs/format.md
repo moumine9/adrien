@@ -347,6 +347,13 @@ can read them from one file. "Accepted" means what the default branch holds: an 
 under "Pending in this checkout" until it is merged. `--out <file>` writes it instead, with links relative to that file. The output is
 generated: regenerate it rather than editing it.
 
+## `adrien show`
+
+`adrien show <id>` prints an ADR: the version on the default branch, then any change your checkout makes to it. When the
+log repository's `origin` is on GitHub or GitLab, a `history:` line after the default branch's version links to the
+forge page that lists the commits of the ADR's file on that branch; `--json` carries it as `history_url`.
+[api.md](api.md) says when there is no link.
+
 ## `adrien review`
 
 `adrien review [--base <ref>] [--head <ref>] [--files <paths...>]` writes the Markdown comment for a merge request: the
@@ -358,8 +365,12 @@ posts nothing. [ci.md](ci.md) shows how a GitHub or GitLab job posts it and keep
 
 `adrien serve [--port <n>] [--host <h>]` starts a read-only HTTP server on `127.0.0.1:4310` for the web visualizer,
 scripts and dashboards, and prints its URL. It runs until you stop it. The endpoints and the security rules are in
-[api.md](api.md). To serve a team from a server, with a token and a Docker image, see
-[self-hosting.md](self-hosting.md).
+[api.md](api.md). To serve a team from a server, with a token and a Docker image, or to keep it running in Docker on
+your own computer, see [self-hosting.md](self-hosting.md).
+
+On a decision's page, the web visualizer links to the change history of its file (the same link as `adrien show`), and
+lists its lineage, each ADR after the ones it replaces, when the decision belongs to a chain of three or more ADRs
+linked by supersession.
 
 ## The MCP server
 
@@ -367,10 +378,13 @@ scripts and dashboards, and prints its URL. It runs until you stop it. The endpo
 
 | Tool                     | Purpose                                                                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `adr_for_files`          | The decisions governing the files you are about to change, with their `review_rule`.                                                 |
+| `adr_for_files`          | The decisions governing the files you are about to change, with their `review_rule`, and the nearby decisions of the same component. |
 | `adr_search`, `adr_list` | Find decisions by text, tag, component or status.                                                                                    |
 | `adr_get`                | One ADR: the binding version and any pending change.                                                                                 |
 | `adr_propose`            | Record a new decision as `proposed`, origin `agent`. Returns likely duplicates instead of writing, and says when not to propose one. |
 | `adr_propose_change`     | Edit an ADR in the working copy; the merge request is the approval.                                                                  |
 
-No tool can set `status` or `origin`: an agent never accepts a decision.
+No tool can set `status` or `origin`: an agent never accepts a decision. The nearby decisions are accepted decisions of
+the file's component anchored to other paths. They do not govern the file; an agent that finds one that should govern
+it tells you that its anchors need widening. Agents are told to apply each `review_rule` to the code they write or change, and
+not to rewrite other code only to make it comply unless you ask.
