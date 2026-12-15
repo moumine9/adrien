@@ -126,12 +126,25 @@ describe('GET /api/meta', () => {
       forkUnresolved: false,
       tags: DEFAULT_TAGS,
       components: DEFAULT_COMPONENTS,
+      codeComponents: ['web'],
       counts: {
         total: 4,
         pending: 0,
         byStatus: { proposed: 1, accepted: 2, rejected: 0, superseded: 1, deprecated: 0 },
       },
     });
+  });
+
+  test('names no component to look files up in when the server runs outside their repos', async () => {
+    const root = tmpDir();
+    writeFiles(root, {
+      [CONFIG_FILE]: configYaml({
+        components: { web: { repo: 'https://gitlab.example.com/acme/web', root: 'apps/web' } },
+      }),
+      ...ADRS,
+    });
+    const { body } = await get<MetaResponse>(root, '/api/meta');
+    expect(body.codeComponents).toEqual([]);
   });
 
   test('reports 0.0.0 when no version is given, and reads the process env by default', async () => {

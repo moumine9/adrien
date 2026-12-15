@@ -115,6 +115,8 @@ function metaOf(variant: MockVariant, view: View, ws: WorkspaceInfo): MetaRespon
     forkUnresolved: variant === 'fork',
     tags: TAGS,
     components: COMPONENTS,
+    // The demo answers file lookups for every component.
+    codeComponents: Object.keys(COMPONENTS),
     counts: { total: counted.length, pending: view.pending.length, byStatus },
   };
 }

@@ -22,6 +22,11 @@ export interface MetaResponse {
   forkUnresolved: boolean;
   tags: string[];
   components: Record<string, { repo?: string; root?: string }>;
+  /**
+   * The components whose files `GET /api/for` can find from where the server runs: those of the code repo it was started
+   * in. Empty when it runs outside every component's repo, as when it reads the log from a git URL.
+   */
+  codeComponents: string[];
   counts: { total: number; pending: number; byStatus: Record<Status, number> };
 }
 

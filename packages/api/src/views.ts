@@ -41,6 +41,7 @@ export function metaOf(workspace: Workspace, view: LogView, version: string): Me
     forkUnresolved: view.forkUnresolved === true,
     tags: ctx.config.tags,
     components: ctx.config.components,
+    codeComponents: ctx.codeRepo?.components ?? [],
     counts: { total: adrs.length, pending: view.pending.length, byStatus },
   };
 }
