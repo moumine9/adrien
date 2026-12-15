@@ -115,6 +115,8 @@ function metaOf(variant: MockVariant, view: View, ws: WorkspaceInfo): MetaRespon
     forkUnresolved: variant === 'fork',
     tags: TAGS,
     components: COMPONENTS,
+    // The demo answers file lookups for every component, as a server started at the root of their repo would.
+    codeFolders: Object.fromEntries(Object.entries(COMPONENTS).map(([id, c]) => [id, c.root ?? ''])),
     counts: { total: counted.length, pending: view.pending.length, byStatus },
   };
 }

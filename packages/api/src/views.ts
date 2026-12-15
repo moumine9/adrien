@@ -1,14 +1,30 @@
+import { join, relative } from 'node:path';
 import {
   type Adr,
   AdrienError,
+  type Context,
+  componentRoot,
   type LogView,
   mergedAdrs,
   STATUSES,
   type Status,
+  toPosix,
   type Workspace,
   workingRevision,
 } from '@adrien/core';
 import type { AdrFile, AdrResponse, GraphEdge, GraphNode, GraphResponse, MetaResponse } from './contract.ts';
+
+/**
+ * Each component whose files `GET /api/for` can find, with its folder relative to the directory the server was started
+ * in: the base `/api/for` resolves paths against. Both paths are canonical (see `resolveContext`).
+ */
+function codeFoldersOf(ctx: Context): Record<string, string> {
+  const repo = ctx.codeRepo;
+  if (!repo) return {};
+  return Object.fromEntries(
+    repo.components.map((id) => [id, toPosix(relative(ctx.cwd, join(repo.root, componentRoot(ctx.config, id))))]),
+  );
+}
 
 /**
  * What the default branch would hold once this checkout is merged, one ADR per id: when ids collide (which `check`
@@ -41,6 +57,7 @@ export function metaOf(workspace: Workspace, view: LogView, version: string): Me
     forkUnresolved: view.forkUnresolved === true,
     tags: ctx.config.tags,
     components: ctx.config.components,
+    codeFolders: codeFoldersOf(ctx),
     counts: { total: adrs.length, pending: view.pending.length, byStatus },
   };
 }

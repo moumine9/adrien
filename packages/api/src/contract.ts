@@ -22,6 +22,13 @@ export interface MetaResponse {
   forkUnresolved: boolean;
   tags: string[];
   components: Record<string, { repo?: string; root?: string }>;
+  /**
+   * Each component whose files `GET /api/for` can find (those of the code repo the server was started in), with its
+   * folder relative to the directory it was started in, as `/api/for` paths are: `''` for that directory itself, a
+   * `../` path for a folder outside it. Empty when the server runs outside every component's repo, as when it reads the
+   * log from a git URL.
+   */
+  codeFolders: Record<string, string>;
   counts: { total: number; pending: number; byStatus: Record<Status, number> };
 }
 

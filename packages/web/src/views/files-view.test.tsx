@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { failingFetch, hangingFetch, renderApp } from '@/test/render.tsx';
+import { failingFetch, hangingFetch, jsonResponse, overrideFetch, renderApp } from '@/test/render.tsx';
+import { handleApiRequest } from '../../mock/handler.ts';
 
 const location = () => screen.getByTestId('location').textContent;
+const metaOfDefault = JSON.parse(handleApiRequest('/api/meta').body);
 const CHARGE = 'services/billing/src/payments/charge.ts';
 
 describe('Files view', () => {
@@ -51,6 +53,38 @@ describe('Files view', () => {
     renderApp('/files?path=x', { fetch: failingFetch(400, 'INVALID_INPUT', 'path escapes the repository') });
     expect(await screen.findByText('path escapes the repository')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it("offers the components' folders to start a path from", async () => {
+    const { user } = renderApp('/files');
+    const field = await screen.findByRole('textbox', { name: 'File paths' });
+    const folders = await screen.findByRole('group', { name: 'Start a path in a component' });
+    await user.type(field, 'README.md');
+    await user.click(within(folders).getByRole('button', { name: 'services/billing/' }));
+    expect(field).toHaveValue('README.md\nservices/billing/');
+    expect(field).toHaveFocus();
+  });
+
+  it('takes its example paths from the folders the server gives, relative to where it runs', async () => {
+    // Started in packages/: core is below it, web is the directory itself, cli is beside it.
+    const codeFolders = { core: 'core', web: '', cli: '../tools/cli' };
+    const meta = (url: URL) =>
+      url.pathname === '/api/meta' ? jsonResponse({ ...metaOfDefault, codeFolders }) : undefined;
+    renderApp('/files', { fetch: overrideFetch(meta) });
+    await screen.findByRole('button', { name: 'core/' });
+    expect(screen.getAllByRole('button', { name: /\/$/ }).map((b) => b.textContent)).toEqual(['core/']);
+    const field = screen.getByRole('textbox', { name: 'File paths' });
+    expect(field.getAttribute('placeholder')).toBe('core/…');
+  });
+
+  it('offers no folder when the server can look up no folder below it', async () => {
+    const meta = (url: URL) =>
+      url.pathname === '/api/meta' ? jsonResponse({ ...metaOfDefault, codeFolders: { web: '' } }) : undefined;
+    renderApp('/files', { fetch: overrideFetch(meta) });
+    // The layout shows the base ref once the meta has loaded: the folders, if any, are known by then.
+    await screen.findByText('origin/main');
+    expect(screen.getByRole('textbox', { name: 'File paths' })).toHaveAttribute('placeholder', 'src/index.ts');
+    expect(screen.queryByRole('group', { name: 'Start a path in a component' })).toBeNull();
   });
 
   it('says when a file in a component is governed by nothing', async () => {

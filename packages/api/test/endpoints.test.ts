@@ -126,12 +126,41 @@ describe('GET /api/meta', () => {
       forkUnresolved: false,
       tags: DEFAULT_TAGS,
       components: DEFAULT_COMPONENTS,
+      codeFolders: { web: 'apps/web' },
       counts: {
         total: 4,
         pending: 0,
         byStatus: { proposed: 1, accepted: 2, rejected: 0, superseded: 1, deprecated: 0 },
       },
     });
+  });
+
+  test("names no folder to look files up in when the server runs outside the components' repos", async () => {
+    const root = tmpDir();
+    writeFiles(root, {
+      [CONFIG_FILE]: configYaml({
+        components: { web: { repo: 'https://gitlab.example.com/acme/web', root: 'apps/web' } },
+      }),
+      ...ADRS,
+    });
+    const { body } = await get<MetaResponse>(root, '/api/meta');
+    expect(body.codeFolders).toEqual({});
+  });
+
+  test('gives each folder relative to the directory the server was started in', async () => {
+    const root = tmpDir();
+    writeFiles(root, {
+      [CONFIG_FILE]: configYaml({
+        components: { web: { repo: '.', root: 'apps/web' }, api: { repo: '.', root: 'services/api' } },
+      }),
+      'apps/web/src/a.ts': 'export {};\n',
+      'services/api/src/b.ts': 'export {};\n',
+      ...ADRS,
+    });
+    const { body: fromApps } = await get<MetaResponse>(join(root, 'apps'), '/api/meta');
+    expect(fromApps.codeFolders).toEqual({ web: 'web', api: '../services/api' });
+    const { body: fromWeb } = await get<MetaResponse>(join(root, 'apps/web'), '/api/meta');
+    expect(fromWeb.codeFolders).toEqual({ web: '', api: '../../services/api' });
   });
 
   test('reports 0.0.0 when no version is given, and reads the process env by default', async () => {
