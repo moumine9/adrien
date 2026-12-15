@@ -23,10 +23,12 @@ export interface MetaResponse {
   tags: string[];
   components: Record<string, { repo?: string; root?: string }>;
   /**
-   * The components whose files `GET /api/for` can find from where the server runs: those of the code repo it was started
-   * in. Empty when it runs outside every component's repo, as when it reads the log from a git URL.
+   * Each component whose files `GET /api/for` can find (those of the code repo the server was started in), with its
+   * folder relative to the directory it was started in, as `/api/for` paths are: `''` for that directory itself, a
+   * `../` path for a folder outside it. Empty when the server runs outside every component's repo, as when it reads the
+   * log from a git URL.
    */
-  codeComponents: string[];
+  codeFolders: Record<string, string>;
   counts: { total: number; pending: number; byStatus: Record<Status, number> };
 }
 

@@ -41,9 +41,10 @@ token and the host check are the same for every workspace.
 - `GET /api/workspaces` lists them: `{ "workspaces": [{ "name": "acme", "product": "Acme", "default": true }] }`.
   `default` is true only when there is exactly one workspace.
 - `GET /api/meta` carries the workspace's `workspace` name, so a response says which log it describes.
-- `GET /api/meta` lists in `codeComponents` the components whose files `GET /api/for` can find: those of the code repo
-  `adrien serve` was started in. It is empty when the server runs outside every component's repo, as when it reads the
-  log from a git URL.
+- `GET /api/meta` maps in `codeFolders` each component whose files `GET /api/for` can find (those of the code repo
+  `adrien serve` was started in) to its folder, relative to the directory the server was started in, as `/api/for`
+  paths are: `""` for that directory itself, a `../` path for a folder outside it. It is empty when the server runs
+  outside every component's repo, as when it reads the log from a git URL.
 - `GET /api/for` takes code paths, not workspace names: they are answered against the workspace the route names.
 - A `GET /api/for` decision has `workspace`: `null` for the product's own log, or the name of the common log it comes
   from (the `common` field of `adrien.config.yaml`). When that common log cannot be read, its decisions are left out and
@@ -65,7 +66,7 @@ token and the host check are the same for every workspace.
 | Method and path                    | Returns                                                                                                                                                                                                                   |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/workspaces`              | `WorkspacesResponse`: the names, products and whether each is the default. Not under a workspace.                                                                                                                         |
-| `GET /api/meta`                    | `MetaResponse`: workspace name, product, mode, base ref, tag and component vocabularies, the components whose files `/api/for` can find (`codeComponents`), counts by status.                                             |
+| `GET /api/meta`                    | `MetaResponse`: workspace name, product, mode, base ref, tag and component vocabularies, the folders whose files `/api/for` can find (`codeFolders`), counts by status.                                                   |
 | `GET /api/adrs`                    | `AdrsResponse`. Filters: `tag` (repeatable, all must match), `component` (repeatable, any), `status` (repeatable, any), `pending=1` (only pending changes), `q` (full-text search; ranked, so the order is by relevance). |
 | `GET /api/adrs/:id`                | `AdrResponse`: the binding version and the pending change, if any. 404 for an unknown id.                                                                                                                                 |
 | `GET /api/graph`                   | `GraphResponse`: one node per ADR and one edge per `supersedes` or `related` link.                                                                                                                                        |

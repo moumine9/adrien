@@ -65,28 +65,21 @@ describe('Files view', () => {
     expect(field).toHaveFocus();
   });
 
-  it('takes its example paths from the components the server can look files up in', async () => {
-    const components = {
-      core: { repo: '.', root: 'packages/core' },
-      billing: { repo: 'https://gitlab.example.com/acme/billing', root: 'services/billing' },
-    };
+  it('takes its example paths from the folders the server gives, relative to where it runs', async () => {
+    // Started in packages/: core is below it, web is the directory itself, cli is beside it.
+    const codeFolders = { core: 'core', web: '', cli: '../tools/cli' };
     const meta = (url: URL) =>
-      url.pathname === '/api/meta'
-        ? jsonResponse({ ...metaOfDefault, components, codeComponents: ['core'] })
-        : undefined;
+      url.pathname === '/api/meta' ? jsonResponse({ ...metaOfDefault, codeFolders }) : undefined;
     renderApp('/files', { fetch: overrideFetch(meta) });
-    await screen.findByRole('button', { name: 'packages/core/' });
-    expect(screen.queryByRole('button', { name: 'services/billing/' })).toBeNull();
+    await screen.findByRole('button', { name: 'core/' });
+    expect(screen.getAllByRole('button', { name: /\/$/ }).map((b) => b.textContent)).toEqual(['core/']);
     const field = screen.getByRole('textbox', { name: 'File paths' });
-    expect(field.getAttribute('placeholder')).toContain('packages/core/');
-    expect(field.getAttribute('placeholder')).not.toContain('services/billing');
+    expect(field.getAttribute('placeholder')).toBe('core/…');
   });
 
-  it('offers no folder when no component has one', async () => {
+  it('offers no folder when the server can look up no folder below it', async () => {
     const meta = (url: URL) =>
-      url.pathname === '/api/meta'
-        ? jsonResponse({ ...metaOfDefault, components: { web: {} }, codeComponents: ['web'] })
-        : undefined;
+      url.pathname === '/api/meta' ? jsonResponse({ ...metaOfDefault, codeFolders: { web: '' } }) : undefined;
     renderApp('/files', { fetch: overrideFetch(meta) });
     // The layout shows the base ref once the meta has loaded: the folders, if any, are known by then.
     await screen.findByText('origin/main');

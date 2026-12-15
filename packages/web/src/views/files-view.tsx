@@ -11,17 +11,13 @@ import { parsePaths } from '@/lib/filters.ts';
 import { useFor, useMeta } from '@/lib/queries.ts';
 
 /**
- * The folders of the components the server can look files up in, in the config's order. A component of another repo
- * is left out, since a path into it finds nothing here; a component with no folder has none to offer.
+ * The folders to start a path from: those the server can look files up in, as it gives them, relative to where it
+ * runs. Only folders below that directory are offered: the directory itself starts nothing, and a `../` path, though
+ * it works, is no example of how paths are written.
  */
-export function componentRoots(
-  components: Record<string, { root?: string }> = {},
-  lookedUp: readonly string[] = [],
-): string[] {
-  const roots = Object.entries(components)
-    .filter(([id]) => lookedUp.includes(id))
-    .map(([, c]) => (c.root ?? '').replace(/\/+$/, ''));
-  return [...new Set(roots)].filter(Boolean);
+export function componentRoots(codeFolders: Record<string, string> = {}): string[] {
+  const roots = Object.values(codeFolders).map((f) => f.replace(/\/+$/, ''));
+  return [...new Set(roots)].filter((f) => f !== '' && f !== '..' && !f.startsWith('../'));
 }
 
 /** One button per component folder: a reader who does not know how paths are written starts from one of them. */
@@ -57,7 +53,7 @@ export function FilesView() {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const result = useFor(paths);
   const meta = useMeta();
-  const roots = useMemo(() => componentRoots(meta.data?.components, meta.data?.codeComponents), [meta.data]);
+  const roots = useMemo(() => componentRoots(meta.data?.codeFolders), [meta.data]);
   const placeholder =
     roots.length > 0
       ? roots
