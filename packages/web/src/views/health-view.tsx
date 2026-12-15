@@ -2,6 +2,7 @@ import type { Diagnostic } from '@adrien/api/contract';
 import { CircleCheckBig, CircleX, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { ErrorState } from '@/components/error-state.tsx';
+import { ProposedWaiting } from '@/components/proposed-waiting.tsx';
 import { EmptyState, LoadingBlocks, PageHeader } from '@/components/states.tsx';
 import { Switch } from '@/components/ui/switch.tsx';
 import { useCheck } from '@/lib/queries.ts';
@@ -36,10 +37,7 @@ function DiagnosticItem({ d }: { d: Diagnostic }) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <code className="rounded-[3px] border-2 border-border bg-background px-2 font-mono text-sm">{d.code}</code>
         {d.id && (
-          <Link
-            to={wp(`/adr/${encodeURIComponent(d.id)}`)}
-            className="font-heading tabular-nums underline decoration-2 underline-offset-4"
-          >
+          <Link to={wp(`/adr/${encodeURIComponent(d.id)}`)} className="font-heading tabular-nums link-underline">
             {d.id}
           </Link>
         )}
@@ -83,8 +81,8 @@ export function HealthView() {
     <div className="space-y-8">
       <title>Health | Adrien</title>
       <PageHeader title="Health">
-        What <code className="font-mono">adrien check</code> finds in the log: broken links, unknown tags, stale code
-        anchors, review dates that have passed.
+        What <code className="font-mono">adrien check</code> finds in the log (broken links, unknown tags, stale code
+        anchors, review dates that have passed), and the decisions still waiting for approval.
       </PageHeader>
 
       <label className="flex w-fit items-center gap-2 font-heading">
@@ -94,6 +92,8 @@ export function HealthView() {
         />
         Include style warnings
       </label>
+
+      <ProposedWaiting />
 
       {check.isPending ? (
         <LoadingBlocks label="Checking the log" count={2} />

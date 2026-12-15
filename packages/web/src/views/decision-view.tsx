@@ -130,10 +130,7 @@ export function DecisionView() {
           <p className="notice bg-secondary-background py-2">
             <Replace aria-hidden className="size-4" strokeWidth={2.5} />
             Replaced by
-            <Link
-              to={wp(`/adr/${encodeURIComponent(m.superseded_by)}`)}
-              className="font-heading underline decoration-2 underline-offset-4"
-            >
+            <Link to={wp(`/adr/${encodeURIComponent(m.superseded_by)}`)} className="font-heading link-underline">
               {m.superseded_by}
               {nodes.get(m.superseded_by) ? `: ${nodes.get(m.superseded_by)?.title}` : ''}
             </Link>

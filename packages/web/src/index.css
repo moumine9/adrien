@@ -358,6 +358,9 @@
 @utility hover-underline {
   @apply hover:underline hover:decoration-2 hover:underline-offset-4;
 }
+@utility link-underline {
+  @apply underline decoration-2 underline-offset-4;
+}
 
 /* A link to another site: its text underlined, with an external-link icon after it. */
 @utility external-link {
