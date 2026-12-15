@@ -13,10 +13,17 @@ import { layoutGraph } from '@/lib/graph-layout.ts';
 import { useGraph } from '@/lib/queries.ts';
 import { useWorkspacePath } from '@/lib/workspace.ts';
 
-/** Keep nodes that carry any selected tag, and the edges between them. */
-export function filterGraph(graph: GraphResponse, tags: string[]): GraphResponse {
-  if (tags.length === 0) return graph;
-  const nodes = graph.nodes.filter((n) => n.tags.some((t) => tags.includes(t)));
+/**
+ * Keep nodes that carry any selected tag, and the edges between them. With `linkedOnly`, keep only the decisions that
+ * have a link somewhere in the log, even when the tags hide the decision at its other end, and the ones pending in this
+ * checkout, which the reader is likely writing.
+ */
+export function filterGraph(graph: GraphResponse, tags: string[], linkedOnly = false): GraphResponse {
+  const linked = new Set(graph.edges.flatMap((e) => [e.from, e.to]));
+  const nodes = graph.nodes.filter(
+    (n) =>
+      (tags.length === 0 || n.tags.some((t) => tags.includes(t))) && (!linkedOnly || n.pending || linked.has(n.id)),
+  );
   const ids = new Set(nodes.map((n) => n.id));
   return { nodes, edges: graph.edges.filter((e) => ids.has(e.from) && ids.has(e.to)) };
 }
@@ -28,12 +35,26 @@ export function GraphView() {
   const titleId = useId();
   const wp = useWorkspacePath();
 
+  // A log with no links at all shows every decision: hiding them would leave nothing to draw.
+  const hasLinks = (graph.data?.edges.length ?? 0) > 0;
+  const showUnlinked = params.get('unlinked') === '1';
+  const linkedOnly = hasLinks && !showUnlinked;
+  const unlinkedCount = useMemo(
+    () => (graph.data ? graph.data.nodes.length - filterGraph(graph.data, [], true).nodes.length : 0),
+    [graph.data],
+  );
+
   const allTags = useMemo(() => [...new Set((graph.data?.nodes ?? []).flatMap((n) => n.tags))].sort(), [graph.data]);
-  const visible = useMemo(() => (graph.data ? filterGraph(graph.data, tags) : null), [graph.data, tags]);
+  const visible = useMemo(
+    () => (graph.data ? filterGraph(graph.data, tags, linkedOnly) : null),
+    [graph.data, tags, linkedOnly],
+  );
   const layout = useMemo(() => (visible ? layoutGraph(visible) : null), [visible]);
   const titles = useMemo(() => new Map((graph.data?.nodes ?? []).map((n) => [n.id, n.title])), [graph.data]);
 
-  const setTags = (next: string[]) => setParams(new URLSearchParams([...next].sort().map((t) => ['tag', t])));
+  const search = (nextTags: string[], unlinked: boolean) =>
+    new URLSearchParams([...[...nextTags].sort().map((t) => ['tag', t]), ...(unlinked ? [['unlinked', '1']] : [])]);
+  const setTags = (next: string[]) => setParams(search(next, showUnlinked));
 
   return (
     <div className="space-y-6">
@@ -76,12 +97,22 @@ export function GraphView() {
               </div>
             </fieldset>
           )}
+          {hasLinks && unlinkedCount > 0 && (
+            <Button variant="neutral" size="sm" onClick={() => setParams(search(tags, !showUnlinked))}>
+              {showUnlinked
+                ? 'Hide the decisions with no link'
+                : `Show the ${unlinkedCount} ${unlinkedCount === 1 ? 'decision' : 'decisions'} with no link`}
+            </Button>
+          )}
           <GraphLegend />
           {layout && layout.nodes.length > 0 ? (
             <GraphCanvas layout={layout} titleId={titleId} />
           ) : (
-            <EmptyState icon={Tag} title="No decision has these tags">
-              Choose other tags, or show all decisions.
+            <EmptyState
+              icon={Tag}
+              title={linkedOnly ? 'No linked decision has these tags' : 'No decision has these tags'}
+            >
+              Choose other tags, or show all decisions{linkedOnly ? ', or the decisions with no link' : ''}.
             </EmptyState>
           )}
           {visible && visible.edges.length > 0 && (
