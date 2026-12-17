@@ -1,13 +1,13 @@
 ---
 id: ADR-0027
 title: An ADR's modified time is its last commit in git history, not its file mtime
-status: proposed
-origin: agent
+status: accepted
 date: 2026-11-20
 tags: [api, ui]
 components: [core, api]
 code: [core:src/modified.ts]
 review_rule: modifiedAt is the last commit that touched the file in this checkout (or on the default branch for ADRs only it holds), the file mtime only when this checkout changes the ADR or there is no default branch to read, and null when it cannot be known.
+origin: agent
 ---
 
 ## Context

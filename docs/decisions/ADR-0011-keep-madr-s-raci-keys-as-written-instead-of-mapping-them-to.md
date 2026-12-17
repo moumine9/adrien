@@ -1,7 +1,7 @@
 ---
 id: ADR-0011
 title: Keep MADR's RACI keys as written instead of mapping them to deciders
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [format]
 components: [core]
@@ -21,7 +21,7 @@ MADR 4 records who decided, who was consulted and who was informed under its own
 
 ## Decision
 
-MADR's `decision-makers`, `consulted` and `informed` are preserved exactly as written and are not interpreted. A test pins that a rewrite keeps them.
+MADR's `decision-makers`, `consulted` and `informed` are preserved exactly as written and are not mapped onto `deciders` or any other field. A test pins that a rewrite keeps them. A reader may still look at them: the web app counts `decision-makers` as naming who decided, so a MADR 4 decision is not flagged as naming no deciders.
 
 ## Rationale
 

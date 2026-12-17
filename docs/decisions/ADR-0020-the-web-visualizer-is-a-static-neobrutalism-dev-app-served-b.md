@@ -1,7 +1,7 @@
 ---
 id: ADR-0020
 title: The web visualizer is a static neobrutalism.dev app served by the CLI
-status: proposed
+status: accepted
 date: 2026-11-18
 review_on: 2027-05-18
 tags: [ui]

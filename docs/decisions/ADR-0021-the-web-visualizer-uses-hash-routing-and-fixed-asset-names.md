@@ -1,13 +1,13 @@
 ---
 id: ADR-0021
 title: The web visualizer uses hash routing and fixed asset names
-status: proposed
+status: accepted
 date: 2026-11-18
 review_on: 2027-05-18
 tags: [ui]
 components: [web, api]
 code: [web:vite.config.ts, api:src/web.ts]
-review_rule: Routes live in the URL hash, assets keep fixed names, and every static response is sent with Cache-Control no-cache.
+review_rule: Routes live in the URL hash, assets keep fixed names, and every static file is sent with Cache-Control no-cache.
 origin: agent
 ---
 

@@ -1,7 +1,7 @@
 ---
 id: ADR-0015
 title: llms.txt lists only the default branch's decisions as accepted
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [workflow, agents]
 components: [core, cli]

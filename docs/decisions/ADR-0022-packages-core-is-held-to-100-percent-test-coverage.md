@@ -1,7 +1,7 @@
 ---
 id: ADR-0022
 title: packages/core is held to 100 percent test coverage
-status: proposed
+status: accepted
 date: 2026-11-18
 review_on: 2027-05-18
 tags: [quality]

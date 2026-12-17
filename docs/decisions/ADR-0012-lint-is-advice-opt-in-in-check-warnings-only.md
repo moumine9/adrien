@@ -1,7 +1,7 @@
 ---
 id: ADR-0012
 title: "Lint is advice: opt-in in check, warnings only"
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [workflow, format]
 components: [cli, core]

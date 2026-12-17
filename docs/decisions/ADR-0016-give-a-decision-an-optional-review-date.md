@@ -1,7 +1,7 @@
 ---
 id: ADR-0016
 title: Give a decision an optional review date
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [workflow]
 components: [core]
