@@ -314,6 +314,11 @@ main {
   color: var(--muted);
 }
 
+.install h3 {
+  margin-top: 1.75rem;
+  font-size: 1.1rem;
+}
+
 @media (min-width: 60rem) {
   .hero {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

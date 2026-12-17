@@ -53,9 +53,12 @@
           <p>
             Needs Node 22.13 or later. Prefer a global install? <code>npm install -g adrien</code> does the same.
           </p>
+          <h3>Or the web visualizer in Docker</h3>
+          <pre class="terminal"><code><span class="line">curl -O https://raw.githubusercontent.com/moumine9/adrien/main/compose.yaml</span><span class="line">echo "ADRIEN_TOKEN=$(openssl rand -hex 24)" &gt; .env</span><span class="line">echo "ADRIEN_LOG=https://github.com/acme/decisions.git" &gt;&gt; .env</span><span class="line">docker compose up -d</span></code></pre>
           <p>
-            Only want the web visualizer? Run it in Docker, started again with your computer and its data in a Docker
-            volume: <a href="docs/self-hosting.html#on-your-own-computer">the compose file and its three steps</a>.
+            In an empty folder, with the git URL of your log. Open <code>http://localhost:4310</code> and give the token
+            from <code>.env</code> as the password. It starts again with Docker and keeps its data in a Docker volume:
+            <a href="docs/self-hosting.html#on-your-own-computer">all the steps</a>, private logs included.
           </p>
         </section>
       </section>
