@@ -1,7 +1,7 @@
 ---
 id: ADR-0018
 title: Adrien keeps its own decision log and owns its formatting
-status: proposed
+status: rejected
 date: 2026-11-18
 tags: [workflow]
 components: [cli]

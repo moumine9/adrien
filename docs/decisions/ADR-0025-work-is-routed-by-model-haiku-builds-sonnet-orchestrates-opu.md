@@ -1,7 +1,7 @@
 ---
 id: ADR-0025
 title: "Work is routed by model: Haiku builds, Sonnet orchestrates, Opus has the last word"
-status: proposed
+status: rejected
 date: 2026-11-18
 review_on: 2027-05-18
 tags: [agents, workflow]

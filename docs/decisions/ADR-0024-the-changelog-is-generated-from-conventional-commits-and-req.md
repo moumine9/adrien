@@ -1,7 +1,7 @@
 ---
 id: ADR-0024
 title: The changelog is generated from Conventional Commits and required for every version
-status: proposed
+status: accepted
 date: 2026-11-18
 review_on: 2027-05-18
 tags: [release, workflow]
@@ -23,7 +23,7 @@ Releases go to npm from a protected `main`, and the project is public, so users 
 
 ## Decision
 
-`CHANGELOG.md` is generated at release time by `pnpm changelog` (conventional-changelog, `conventionalcommits` preset) from the commits since the last `v*` tag. `pnpm changelog:check` fails when the version in `packages/cli/package.json` has no non-empty entry. CI runs it on every push and pull request, and the release workflow runs it before publishing, so a version change cannot be merged or released without an entry.
+`CHANGELOG.md` is generated at release time by `pnpm changelog` (conventional-changelog, `conventionalcommits` preset) from the commits since the last `v*` tag, then edited by hand on the release branch: a line that would not mean much to someone who has not seen the commit is reworded, and a note users need, such as a Compatibility section, is added. `pnpm changelog:check` fails when the version in `packages/cli/package.json` has no non-empty entry. CI runs it on every push and pull request, and the release workflow runs it before publishing, so a version change cannot be merged or released without an entry.
 
 ## Consequences
 

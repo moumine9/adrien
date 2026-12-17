@@ -1,13 +1,13 @@
 ---
 id: ADR-0026
 title: "One writer per ADR: a lock file per ADR, with takeover of dead holders"
-status: proposed
+status: accepted
 date: 2026-11-19
 review_on: 2027-05-19
 tags: [workflow, storage]
 components: [core]
 code: [core:src/lock.ts, core:src/ops.ts]
-review_rule: Every command that changes an existing ADR holds that ADR's lock for the read, the change and the write, a change that names a revision is refused with ADR_CONFLICT when the ADR has changed since, and a lock is taken over only when its holder is gone or it is older than 30 seconds.
+review_rule: Every command that changes an existing ADR holds that ADR's lock for the read, the change and the write, a change that names a revision is refused with ADR_CONFLICT when the ADR has changed since, and a lock is taken over only when its holder is gone or it is older than 30 seconds, or twice the wait when that is longer.
 origin: agent
 ---
 
@@ -24,7 +24,7 @@ The CLI and the MCP server are separate processes, and an editor or git can chan
 
 ## Decision
 
-Every change to an existing ADR holds that ADR's lock for the read, the change and the write. A lock is a file under `.adrien/locks/`, created in one atomic step with its holder (pid, host, time) inside, so exactly one process gets it. Locks are taken in sorted order, so callers locking the same ADRs cannot deadlock, and are released even when the change fails. A waiter polls for up to 5 seconds (`ADRIEN_LOCK_TIMEOUT_MS`) and then fails with `ADR_LOCKED` without writing. A lock is taken over when its holder ran on this machine and is gone, or when it is older than 30 seconds; a lock from another machine is judged by age only. `supersede` locks both ADRs and `renumber` locks every ADR, since it can rewrite the ones that refer to the moved one. Creating an ADR keeps its own id reservation. **A change planned on an older read is refused, like a rejected push (the owner's request):** every read gives the ADR's `revision`, a short hash of the file, and a change that names it (`--expect` on `accept` and `status`, `base_revision` on the MCP tool `adr_propose_change`, which requires it) is applied only if the ADR still has that revision; otherwise it fails with `ADR_CONFLICT`, writes nothing and says to read the ADR again, redo the change on the latest version and retry. A command without a revision applies to the latest version.
+Every change to an existing ADR holds that ADR's lock for the read, the change and the write. A lock is a file under `.adrien/locks/`, created in one atomic step with its holder (pid, host, time) inside, so exactly one process gets it. Locks are taken in sorted order, so callers locking the same ADRs cannot deadlock, and are released even when the change fails. A waiter polls for up to 5 seconds (`ADRIEN_LOCK_TIMEOUT_MS`) and then fails with `ADR_LOCKED` without writing. A lock is taken over when its holder ran on this machine and is gone, or when it is older than 30 seconds, or twice the wait when `ADRIEN_LOCK_TIMEOUT_MS` sets a longer one, so a waiter's own lock is never already stale; a lock from another machine is judged by age only. `supersede` locks both ADRs and `renumber` locks every ADR, since it can rewrite the ones that refer to the moved one. Creating an ADR keeps its own id reservation. **A change planned on an older read is refused, like a rejected push (the owner's request):** every read gives the ADR's `revision`, a short hash of the file, and a change that names it (`--expect` on `accept` and `status`, `base_revision` on the MCP tool `adr_propose_change`, which requires it) is applied only if the ADR still has that revision; otherwise it fails with `ADR_CONFLICT`, writes nothing and says to read the ADR again, redo the change on the latest version and retry. A command without a revision applies to the latest version.
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 ---
 id: ADR-0013
 title: Never overwrite an ADR and never write outside the log
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [storage, agents]
 components: [core, mcp]

@@ -1,7 +1,7 @@
 ---
 id: ADR-0017
 title: Allocate ids as one more than the highest and renumber on collision
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [format, workflow]
 components: [core]

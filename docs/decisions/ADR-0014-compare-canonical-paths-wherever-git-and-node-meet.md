@@ -1,7 +1,7 @@
 ---
 id: ADR-0014
 title: Compare canonical paths wherever git and node meet
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [storage]
 components: [core]

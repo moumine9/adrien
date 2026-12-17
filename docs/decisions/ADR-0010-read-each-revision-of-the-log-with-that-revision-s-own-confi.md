@@ -1,7 +1,7 @@
 ---
 id: ADR-0010
 title: Read each revision of the log with that revision's own config
-status: proposed
+status: accepted
 date: 2026-11-18
 tags: [workflow, format]
 components: [core]

@@ -1,13 +1,14 @@
 ---
 id: ADR-0019
 title: The local API is read-only, bound to loopback and checks the Host header
-status: proposed
+status: accepted
 date: 2026-11-18
 review_on: 2027-05-18
 tags: [api, agents]
 components: [api]
 code: [api:src/**]
 review_rule: The API only answers GET and HEAD, binds 127.0.0.1 by default, refuses any Host that is not a loopback name, the bound host or an allowed host, and sends no CORS headers.
+related: [ADR-0023]
 origin: agent
 ---
 
@@ -23,7 +24,7 @@ A local server that reads the decision log is a small attack surface: any web pa
 
 ## Decision
 
-The API answers GET and HEAD only; everything else is 405. It binds 127.0.0.1 by default. It serves a request only when the Host header names a loopback host (`localhost`, `127.0.0.1`, `[::1]`) or the address it was bound to, and answers 403 otherwise. It sends no CORS headers, and every API response carries `Cache-Control: no-store`.
+The API answers GET and HEAD only; everything else is 405. It binds 127.0.0.1 by default. It serves a request only when the Host header names a loopback host (`localhost`, `127.0.0.1`, `[::1]`), the address it was bound to, or a name the operator allowed with `--allowed-host` or `ADRIEN_ALLOWED_HOSTS` (the public name behind a reverse proxy), and answers 403 otherwise. It sends no CORS headers, and every API response carries `Cache-Control: no-store`.
 
 ## Consequences
 
