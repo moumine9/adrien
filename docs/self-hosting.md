@@ -14,8 +14,9 @@ merge requests and approved by merging, and the server only shows what is in git
 
 Each release publishes a prebuilt image to GitHub Container Registry as `ghcr.io/moumine9/adrien:<version>`, for amd64
 and arm64 (Apple Silicon), and `:latest` points at the newest release. Releases 0.5.0 to 0.11.0 have an amd64 image
-only, and earlier ones have none. Use it in place of `adrien` in the commands below, or build it yourself from the
-Dockerfile as shown here.
+only, and earlier ones have none. From 0.12.1, the same images are also on Docker Hub as `doris73/adrien:<version>` and
+`doris73/adrien:latest`, with the same digests. Use either image in place of `adrien` in the commands below, or build
+it yourself from the Dockerfile as shown here.
 
 ```sh
 docker build -t adrien --build-arg ADRIEN_PACKAGE=adrien@latest https://github.com/moumine9/adrien.git
