@@ -87,8 +87,8 @@ Run from the code repo (or log repo). Any MCP client that speaks stdio works the
 ## Run it in Docker
 
 The web visualizer can run in a container that starts again whenever Docker starts, with the cloned logs and their
-search index kept in a Docker volume. The image is `ghcr.io/moumine9/adrien`, for amd64 and arm64 (Apple Silicon). In an
-empty folder:
+search index kept in a Docker volume. The image is `ghcr.io/moumine9/adrien`, for amd64 and arm64 (Apple Silicon), and
+the same image is on Docker Hub as `doris73/adrien`. In an empty folder:
 
 ```sh
 curl -O https://raw.githubusercontent.com/moumine9/adrien/main/compose.yaml

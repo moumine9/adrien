@@ -3,7 +3,10 @@ name: ADR guard
 # Decision files and config files change only in a pull request labelled `adr` (scripts/guard-adrs.mjs). The check runs
 # on pull_request_target, so it is the base branch's workflow and script that run, and it never runs code from the pull
 # request: the pull request's commits are only fetched as git data, and nothing is checked out or installed from them.
-# The check reruns when labels change.
+# The check reruns when labels change. GitHub blocks pull_request_target on public repositories by default, so this
+# repository allows it for this workflow only, with a repository Actions policy (Settings, Actions, Policies) that
+# matches this file's path: renaming the workflow means updating the policy. Without that policy, every run ends in
+# startup_failure and no check run is made, and since adr-guard is a required check, no pull request can merge.
 on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
