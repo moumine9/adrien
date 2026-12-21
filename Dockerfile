@@ -1,15 +1,18 @@
 # Adrien, self-hosted: the read-only API and web visualizer for a decision log. See docs/self-hosting.md.
 FROM node:24-slim
 
-# `adrien@latest` by default; pass --build-arg ADRIEN_PACKAGE=adrien@<version> to pin one.
-ARG ADRIEN_PACKAGE=adrien@latest
+# The package to install, with its version: --build-arg ADRIEN_PACKAGE=adrien@<version>. There is no default, so an
+# image always holds a version someone chose; the release workflow passes the version of the tag it builds.
+ARG ADRIEN_PACKAGE
+RUN test -n "$ADRIEN_PACKAGE" \
+ || { echo "Pass the version to install: --build-arg ADRIEN_PACKAGE=adrien@<version>" >&2; exit 1; }
 
 # git is how Adrien reads a log's default branch and follows a remote one.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && git config --system --add safe.directory '*' \
- && npm install --global ${ADRIEN_PACKAGE} \
+ && npm install --global "${ADRIEN_PACKAGE}" \
  && npm cache clean --force
 
 # /data holds the cached clone of a remote log; /log is where a local log is mounted.
