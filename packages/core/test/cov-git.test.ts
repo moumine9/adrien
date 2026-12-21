@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { changedFiles, gitToplevel, listFiles, readTreeAtRef } from '../src/git.ts';
+import { changedFiles, gitToplevel, listFiles, readFileAtRef, readTreeAtRef } from '../src/git.ts';
 import { tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { commitAll, git, initRepo } from './helpers/git.ts';
 
@@ -43,6 +43,19 @@ test('propagates a nonzero exit after the tree listing succeeds', async () => {
   // Listing names does not load blobs; resolving this blob follows a replacement cycle.
   git(root, 'update-ref', `refs/replace/${blob}`, blob);
   await expect(readTreeAtRef(root, 'HEAD', '')).rejects.toThrow('git cat-file exited');
+});
+
+test('a ref that starts with a dash is read as a ref, never as an option to git', async () => {
+  const root = tmpDir();
+  // A root file named `--` shows whether a `--` after --end-of-options would be taken as a path to list.
+  writeFiles(root, { 'docs/decisions/ADR-0001.md': 'decision\n', '--': 'not a path to list\n' });
+  initRepo(root);
+  git(root, 'update-ref', 'refs/heads/-dash', 'HEAD');
+  expect(await readFileAtRef(root, '-dash', 'docs/decisions/ADR-0001.md')).toBe('decision\n');
+  expect(await readFileAtRef(root, '-dash', 'docs/decisions/missing.md')).toBeNull();
+  expect(await readTreeAtRef(root, '-dash', 'docs/decisions')).toEqual([
+    { path: 'docs/decisions/ADR-0001.md', text: 'decision\n' },
+  ]);
 });
 
 test('a tracked directory replaced by a file is listed without its old paths, and does not throw', async () => {

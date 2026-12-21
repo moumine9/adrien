@@ -72,7 +72,8 @@ export async function readTreeAtRef(
   subdir: string,
   suffix = '',
 ): Promise<Array<{ path: string; text: string }>> {
-  const listing = await git(repoDir, ['ls-tree', '-r', '-z', '--name-only', ref, '--', subdir || '.']);
+  // ls-tree takes no `--` after --end-of-options: it would list a file named `--` as one more path.
+  const listing = await git(repoDir, ['ls-tree', '-r', '-z', '--name-only', '--end-of-options', ref, subdir || '.']);
   if (!listing) return [];
   const paths = listing
     .slice(0, -1)
@@ -108,7 +109,7 @@ export async function changedFiles(repoDir: string, base: string, head: string):
 
 /** The text of one file at `ref`, or null when the ref or the file does not exist. */
 export async function readFileAtRef(repoDir: string, ref: string, path: string): Promise<string | null> {
-  return git(repoDir, ['show', `${ref}:${path}`]);
+  return git(repoDir, ['show', '--end-of-options', `${ref}:${path}`]);
 }
 
 export async function remoteUrl(repoDir: string, remote = 'origin'): Promise<string | null> {
