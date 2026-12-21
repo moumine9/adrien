@@ -25,8 +25,10 @@ export function anchorMatches(anchor: Anchor, component: string, relPath: string
   return match(relPath);
 }
 
-function section(body: string, heading: string): string | null {
-  const m = new RegExp(`^##\\s+${heading}\\s*$([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, 'im').exec(body);
+/** The text under the `## heading` of a body, trimmed, or null when there is none. The heading is matched as plain text. */
+export function section(body: string, heading: string): string | null {
+  const literal = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^##\\s+${literal}\\s*$([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, 'im').exec(body);
   const text = m?.[1]?.trim();
   return text || null;
 }
