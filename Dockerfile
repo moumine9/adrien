@@ -7,11 +7,15 @@ ARG ADRIEN_PACKAGE
 RUN test -n "$ADRIEN_PACKAGE" \
  || { echo "Pass the version to install: --build-arg ADRIEN_PACKAGE=adrien@<version>" >&2; exit 1; }
 
-# git is how Adrien reads a log's default branch and follows a remote one.
+# git is how Adrien reads a log's default branch and follows a remote one. git refuses a repository that another user
+# owns, and a log mounted at /log usually belongs to the host's user, so git trusts /log and /data and nothing else. The
+# clones under /data/cache are made by the user that runs the server, so they need no entry. This image's git (Debian
+# bookworm, 2.39) matches whole paths only: a log mounted below /log, such as /log/web, is not trusted.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
- && git config --system --add safe.directory '*' \
+ && git config --system --add safe.directory /log \
+ && git config --system --add safe.directory /data \
  && npm install --global "${ADRIEN_PACKAGE}" \
  && npm cache clean --force
 

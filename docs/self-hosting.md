@@ -43,6 +43,10 @@ docker run -d --name adrien -p 4310:4310 -v /srv/decisions:/log \
   -e ADRIEN_TOKEN=… -e ADRIEN_ALLOWED_HOSTS=adr.example.com adrien
 ```
 
+Mount the checkout at `/log` itself. Git in the image trusts a checkout that another user owns only at `/log` (and
+`/data`), so one mounted in a folder below it, such as `/log/web`, is refused unless it belongs to the user the
+container runs as.
+
 The image checks itself with `GET /healthz`, which needs no token and shows nothing.
 
 ## On your own computer
