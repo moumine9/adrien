@@ -132,7 +132,8 @@ export async function resolveContext(opts: ResolveOptions): Promise<Context> {
   }
   located = { ...located, logRoot: canonicalPath(located.logRoot) };
   const config = loadLogConfig(located.logRoot);
-  const codeRepo = await detectCodeRepo(cwd, located.logRoot, config);
+  // An organisation's server holds no code: whatever surrounds its working directory is its own, not the customer's.
+  const codeRepo = opts.isolation ? null : await detectCodeRepo(cwd, located.logRoot, config);
   return { cwd, ...located, config, codeRepo, env, ...(opts.isolation ? { isolation: opts.isolation } : {}) };
 }
 

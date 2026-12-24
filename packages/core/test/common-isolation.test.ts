@@ -138,3 +138,14 @@ test('a common clone that cannot be made is no directory, not a raw error', asyn
   const ctx = await resolveContext({ cwd: root, log: root, env: {}, isolation: isolation([missing]) });
   await expect(commonCloneDir(ctx)).resolves.toBeNull();
 });
+
+test("an isolated context has no code repository, so nothing around the server's folder is read", async () => {
+  const log = logRepo('acme');
+  const server = tmpDir();
+  writeFiles(server, { '.adrien.yaml': 'log: [not valid' });
+  initRepo(server);
+  for (const cwd of [server, log]) {
+    const ctx = await resolveContext({ cwd, log, env: {}, isolation: isolation() });
+    expect(ctx.codeRepo).toBeNull();
+  }
+});
