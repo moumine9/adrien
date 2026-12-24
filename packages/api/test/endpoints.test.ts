@@ -589,3 +589,17 @@ describe('errors', () => {
     expect(body.error.code).toBe('NOT_FOUND');
   });
 });
+
+describe('GET /api/for with a repository', () => {
+  it('answers for a repository the server does not run in, and 404s one no component names', async () => {
+    const root = filesLog();
+    initRepo(root);
+    git(root, 'remote', 'add', 'origin', 'https://github.com/acme/mono.git');
+    const repo = encodeURIComponent('git@github.com:acme/mono.git');
+    const found = await get<ForResponse>(root, `/api/for?path=apps/web/src/a.ts&repository=${repo}`);
+    expect(found.status).toBe(200);
+    expect(found.body.files[0]?.component).toBe('web');
+    const unknown = await get<ApiError>(root, '/api/for?path=a.ts&repository=https://github.com/acme/else');
+    expect(unknown.status).toBe(404);
+  });
+});
