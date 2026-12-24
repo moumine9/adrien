@@ -16,8 +16,15 @@ export interface Workspace {
   ctx: Context;
 }
 
+/** A log of an organisation that could not be served, and why. */
+export interface RefusedWorkspace extends WorkspaceSpec {
+  message: string;
+}
+
 export interface Workspaces {
   readonly all: readonly Workspace[];
+  /** Only under isolation: self-hosted, a log that cannot be served stops the whole instance. */
+  readonly refused: readonly RefusedWorkspace[];
   names(): string[];
   get(name: string): Workspace;
   only(): Workspace;
@@ -59,7 +66,8 @@ export async function resolveWorkspaces(opts: {
   const all: Workspace[] = [];
   const byName = new Map<string, Workspace>();
   const logRoots = new Set<string>();
-  for (const spec of specs) {
+  const refused: RefusedWorkspace[] = [];
+  const add = async (spec: WorkspaceSpec) => {
     if (spec.name !== undefined && !isWorkspaceName(spec.name)) {
       throw new AdrienError('INVALID_INPUT', `"${spec.name}" is not a valid workspace name.`);
     }
@@ -79,13 +87,26 @@ export async function resolveWorkspaces(opts: {
     all.push(workspace);
     byName.set(name, workspace);
     logRoots.add(ctx.logRoot);
+  };
+  for (const spec of specs) {
+    try {
+      await add(spec);
+    } catch (e) {
+      // One customer's broken log must not take the organisation's other workspaces down with it.
+      if (!opts.isolation) throw e;
+      // Another error's words can name the server's paths.
+      refused.push({ ...spec, message: e instanceof AdrienError ? e.message : 'This log cannot be served.' });
+    }
   }
   const names = () => all.map((w) => w.name);
   return {
     all,
+    refused,
     names,
     get(name: string): Workspace {
       const workspace = byName.get(name);
+      const why = workspace ? undefined : refused.find((r) => r.name === name);
+      if (why) throw new AdrienError('CONFIG_INVALID', why.message);
       if (!workspace)
         throw new AdrienError('CONFIG_NOT_FOUND', `No workspace "${name}". Known: ${names().join(', ')}.`);
       return workspace;
