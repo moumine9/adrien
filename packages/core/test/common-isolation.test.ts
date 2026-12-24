@@ -15,7 +15,7 @@ function logRepo(product: string, options: { common?: string; sub?: string; root
   const root = options.root ?? tmpDir();
   const sub = options.sub ?? '.';
   writeFiles(join(root, sub), {
-    [CONFIG_FILE]: `product: ${product}\n${options.common === undefined ? '' : `common: "${options.common}"\n`}`,
+    [CONFIG_FILE]: `product: ${product}\n${options.common === undefined ? '' : `common: ${JSON.stringify(options.common)}\n`}`,
     'docs/adr/a.md': adrText({ id: 'ADR-0001', title: `Secret of ${product}`, status: 'accepted' }),
   });
   if (options.root) commitAll(root, product);
