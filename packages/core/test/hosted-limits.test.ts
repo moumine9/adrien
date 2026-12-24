@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -170,4 +170,29 @@ test('an .adrien folder with a list too long to read is still found', async () =
   execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: root, input: '' });
   execFileSync('git', ['update-index', '--index-info'], { cwd: root, input: names.join('') });
   await expect(assertNoCommittedState(root)).rejects.toThrow('.adrien folder');
+});
+
+test('a config too large on the default branch is refused, not replaced by the one of this checkout', async () => {
+  const root = logRepo({ [CONFIG_FILE]: `product: acme\n#${BIG}` });
+  git(root, 'checkout', '-q', '-b', 'topic');
+  writeFiles(root, { [CONFIG_FILE]: 'product: acme\nadr_dir: elsewhere\n' });
+  commitAll(root, 'smaller, and moved');
+  await expect(view(root, isolation())).rejects.toThrow(`${CONFIG_FILE} is over 1 MB`);
+});
+
+test.skipIf(process.platform === 'win32')('a helper that does not listen does not outlive its git', async () => {
+  const cwd = tmpDir();
+  const helper = `sh -c "trap '' TERM; while :; do echo beat >> beats; sleep 0.05; done"`;
+  const args = ['-c', `alias.slow=!${helper} & sleep 30`, 'slow'];
+  await expect(gitWithin(cwd, args, process.env, 500)).resolves.toBe(false);
+  // A stopped process may stay listed until its parent asks after it, so what it does is watched instead.
+  const beats = () => readFileSync(join(cwd, 'beats'), 'utf8').length;
+  const before = beats();
+  expect(before).toBeGreaterThan(0);
+  await new Promise((done) => setTimeout(done, 500));
+  expect(beats()).toBe(before);
+});
+
+test('a git that cannot start is a failure', async () => {
+  await expect(gitWithin(join(tmpDir(), 'gone'), ['version'], process.env, 1000)).resolves.toBe(false);
 });

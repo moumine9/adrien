@@ -107,7 +107,7 @@ export async function loadLogView(
   // A revision reads its ADRs with its own config: a branch that moves the log (or changes its id format) must not
   // hide what the default branch still holds where it always was.
   const configAt = async (ref: string): Promise<LogConfig> => {
-    const text = await readFileAtRef(top, ref, `${prefix}${CONFIG_FILE}`, limits?.file);
+    const text = await readFileAtRef(top, ref, `${prefix}${CONFIG_FILE}`, limits);
     if (text === null) return config;
     try {
       return parseLogConfigText(text, `${ref}:${prefix}${CONFIG_FILE}`);

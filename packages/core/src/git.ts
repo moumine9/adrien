@@ -55,7 +55,11 @@ export async function gitToplevel(dir: string): Promise<string | null> {
 /** Stops a process and those it started: the helper git talks to a server with would otherwise outlive it. */
 function stopAll(child: ChildProcess, signal: 'SIGTERM' | 'SIGKILL'): void {
   if (process.platform !== 'win32') {
-    process.kill(-(child.pid as number), signal);
+    try {
+      process.kill(-(child.pid as number), signal);
+    } catch {
+      // Nothing is left to stop.
+    }
     return;
   }
   const taskkill = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' });
@@ -75,8 +79,12 @@ export function gitWithin(
     const detached = process.platform !== 'win32';
     const child = spawn('git', [...HARDENING, ...args], { cwd, env, stdio: 'ignore', detached });
     // Asked first, since git then removes its own locks; made to soon after, in case it does not listen.
+    let stopped = false;
     const timers = [
-      setTimeout(() => stopAll(child, 'SIGTERM'), timeoutMs),
+      setTimeout(() => {
+        stopped = true;
+        stopAll(child, 'SIGTERM');
+      }, timeoutMs),
       setTimeout(() => stopAll(child, 'SIGKILL'), timeoutMs + graceMs),
     ];
     const end = (ok: boolean) => {
@@ -84,7 +92,11 @@ export function gitWithin(
       done(ok);
     };
     child.on('error', () => end(false));
-    child.on('exit', (code) => end(code === 0));
+    child.on('exit', (code) => {
+      // Git has cleaned up after itself by now: a helper that did not listen has nothing left to do.
+      if (stopped) stopAll(child, 'SIGKILL');
+      end(code === 0);
+    });
   });
 }
 
@@ -192,14 +204,16 @@ export async function changedFiles(repoDir: string, base: string, head: string):
   return out === null ? null : out.split('\0').filter(Boolean).map(toPosix);
 }
 
-/** The text of one file at `ref`, or null when the ref or the file does not exist, or it is over `maxBytes`. */
+/** The text of one file at `ref`, or null when the ref or the file does not exist. Throws when it is over the limits. */
 export async function readFileAtRef(
   repoDir: string,
   ref: string,
   path: string,
-  maxBytes?: number,
+  limits?: LogLimits,
 ): Promise<string | null> {
-  return git(repoDir, ['show', `${ref}:${path}`], undefined, maxBytes);
+  const object = `${ref}:${path}`;
+  if (limits) assertWithin([{ path, size: Number(await git(repoDir, ['cat-file', '-s', object])) }], limits);
+  return git(repoDir, ['show', object]);
 }
 
 export async function remoteUrl(repoDir: string, remote = 'origin', env?: NodeJS.ProcessEnv): Promise<string | null> {
