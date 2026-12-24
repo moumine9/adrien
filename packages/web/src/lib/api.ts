@@ -42,13 +42,20 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-/** GET a path under `/api` on the same origin. */
+/**
+ * The folder this page is served from, without its last slash: empty at the root, `/tools/adrien` behind a proxy that
+ * serves it there. The routes live in the hash, so they are never part of it.
+ * Leading slashes are made one: `//host/` would name another server.
+ */
+const pageFolder = (): string => window.location.pathname.replace(/^\/+/, '/').replace(/\/[^/]*$/, '');
+
+/** GET a path under `/api`, next to this page. */
 export async function apiGet<T>(path: string, params?: URLSearchParams, signal?: AbortSignal): Promise<T> {
   const query = params?.toString();
   const url = query ? `${path}?${query}` : path;
   let res: Response;
   try {
-    res = await fetch(url, { headers: { accept: 'application/json' }, signal });
+    res = await fetch(`${pageFolder()}${url}`, { headers: { accept: 'application/json' }, signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     throw new ApiRequestError(

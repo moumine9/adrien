@@ -145,4 +145,17 @@ adr.example.com {
 }
 ```
 
-Caddy passes the original `Host` header, so `ADRIEN_ALLOWED_HOSTS=adr.example.com` is enough.
+To serve it under a path instead, let the proxy remove that path, and keep the last slash in the address people open:
+
+```text
+example.com {
+    redir /adrien /adrien/
+    handle_path /adrien/* {
+        reverse_proxy 127.0.0.1:4310
+    }
+}
+```
+
+Caddy passes the original `Host` header, so set `ADRIEN_ALLOWED_HOSTS` to the name people open: `adr.example.com` in the
+first example, `example.com` in the second. Under a path, the other applications of that host share the page's origin, so
+their scripts can read Adrien's API with the visitor's saved login.
