@@ -10,15 +10,15 @@ const basic = (token: string) => `Authorization: Basic ${Buffer.from(`x-access-t
 
 /**
  * Refuses a log named any other way than a plain `https` URL: `file` reads the server's disk, `ssh` uses its keys, and a
- * user name or password in the URL would be written into the clone. The URL is not repeated, as it may hold one.
+ * user name, password or query (`?access_token=`) in the URL would be written into the clone. The URL is not repeated, as it may hold one.
  */
 export function assertIsolatedUrl(url: string, rules: Isolation): void {
   const parsed = URL.canParse(url) ? new URL(url) : null;
-  const plain = parsed?.protocol === 'https:' && !parsed.username && !parsed.password;
-  if (plain || (rules.allowFileUrls && parsed?.protocol === 'file:')) return;
+  const plain = parsed?.protocol === 'https:' && !/[?#]/.test(url) && !parsed.username && !parsed.password;
+  if (plain || (rules.allowLocalLogs && parsed?.protocol === 'file:')) return;
   throw new AdrienError(
     'CONFIG_INVALID',
-    'An organisation names its logs by an https URL without user name or password.',
+    'An organisation names its logs by an https URL without user name, password or query.',
   );
 }
 
@@ -49,7 +49,7 @@ export async function isolatedEnv(url: string | null, rules: Isolation): Promise
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     // Without ssh the server's own keys can never be used.
-    GIT_ALLOW_PROTOCOL: rules.allowFileUrls ? 'https:file' : 'https',
+    GIT_ALLOW_PROTOCOL: rules.allowLocalLogs ? 'https:file' : 'https',
   });
   // A redirection could lead the call, and what it carries, somewhere the organisation never named.
   const config: Array<[string, string]> = [['http.followRedirects', 'false']];

@@ -2,6 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { AdrienError } from './errors.ts';
 import { toPosix } from './log.ts';
 import { canonicalPath } from './paths.ts';
 
@@ -12,6 +13,17 @@ const MAX_BUFFER = 256 * 1024 * 1024;
  * With this, git enters a bare repository only when one is named to it.
  */
 const HARDENING = ['-c', 'safe.bareRepository=explicit'];
+
+/** The first git that knows `safe.bareRepository`; an older one ignores it without a word. */
+const SAFE_GIT = [2, 38] as const;
+
+/** Throws when git is missing or too old to keep a repository from running commands: a hosted server must not start. */
+export async function assertSafeGit(version = () => git('.', ['--version'])): Promise<void> {
+  const [, major, minor] = /(\d+)\.(\d+)/.exec((await version()) ?? '') ?? [];
+  const found = [Number(major ?? 0), Number(minor ?? 0)] as const;
+  if (found[0] > SAFE_GIT[0] || (found[0] === SAFE_GIT[0] && found[1] >= SAFE_GIT[1])) return;
+  throw new AdrienError('CONFIG_INVALID', `Adrien needs git ${SAFE_GIT.join('.')} or later here.`);
+}
 
 /** Runs git; resolves stdout, or null when git fails (not a repo, unknown ref, offline…). */
 export async function git(cwd: string, args: string[], env?: NodeJS.ProcessEnv): Promise<string | null> {

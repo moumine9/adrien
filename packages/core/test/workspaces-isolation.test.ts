@@ -6,7 +6,7 @@ import { resolveWorkspaces } from '../src/workspaces.ts';
 import { tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { initRepo } from './helpers/git.ts';
 
-const isolation = (): Isolation => ({ home: tmpDir(), commonUrls: [], allowFileUrls: true });
+const isolation = (): Isolation => ({ home: tmpDir(), commonUrls: [], allowLocalLogs: true });
 
 function logUrl(config: string): string {
   const root = tmpDir();
@@ -45,7 +45,7 @@ test('a failure that is not one of Adrien’s own reaches nobody in its own word
   // A home that is a file: nothing can be made under it, on any system.
   const file = tmpDir();
   writeFiles(file, { taken: '' });
-  const rules: Isolation = { home: join(file, 'taken'), commonUrls: [], allowFileUrls: true };
+  const rules: Isolation = { home: join(file, 'taken'), commonUrls: [], allowLocalLogs: true };
   const all = await resolveWorkspaces({ cwd: tmpDir(), specs: [{ log: logUrl('product: a\n') }], isolation: rules });
   expect(all.refused[0]?.message).toBe('This log cannot be served.');
 });

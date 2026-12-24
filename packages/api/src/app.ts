@@ -9,6 +9,7 @@ import {
   exportLog,
   type Filters,
   forFilesWithCommon,
+  type Isolation,
   type LogView,
   loadLogView,
   modifiedAtById,
@@ -46,6 +47,13 @@ export interface ApiOptions {
   allowedHosts?: string[];
   /** When set, every request must carry it (`Authorization: Bearer` or Basic), except `/healthz`. */
   token?: string;
+  /**
+   * Serves the workspaces of one organisation of a hosted server (ADR-0040). Who the person is and what they may see is
+   * settled by the caller, before this app and in `logs`: here there are still no accounts (ADR-0030).
+   */
+  isolation?: Isolation;
+  /** Told of every unexpected error; an organisation is only answered that there was one. */
+  onInternalError?: (error: Error) => void;
   /** The built web visualizer. Without one, `/` says where the API is. */
   webDir?: string;
 }
@@ -91,21 +99,20 @@ async function withIndex<T>(ctx: Context, view: LogView, use: (index: AdrIndex) 
  * The workspace a request names: `/api/w/<name>/...` names one, the flat routes take the only one. A name is only ever
  * looked up among the workspaces (never turned into a path).
  */
-function pickWorkspace(workspaces: Workspaces, name: string | undefined): Workspace {
+function pickWorkspace(workspaces: Workspaces, name: string | undefined, isolated: boolean): Workspace {
+  // Under isolation no error lists the other workspaces: the person may not be allowed to see them.
+  const known = isolated ? '' : workspaces.names().join(', ');
   if (name === undefined) {
     if (workspaces.all.length === 1) return workspaces.only();
     throw new RouteError(
       404,
       'WORKSPACE_REQUIRED',
-      `This server has several workspaces: use /api/w/<name>/... with one of ${workspaces.names().join(', ')}.`,
+      `This server has several workspaces: use /api/w/<name>/...${known && ` with one of ${known}`}.`,
     );
   }
-  if (!workspaces.names().includes(name)) {
-    throw new RouteError(
-      404,
-      'WORKSPACE_NOT_FOUND',
-      `No workspace "${name}". Known: ${workspaces.names().join(', ')}.`,
-    );
+  const served = workspaces.names().includes(name) || workspaces.refused.some((r) => r.name === name);
+  if (!served) {
+    throw new RouteError(404, 'WORKSPACE_NOT_FOUND', `No workspace "${name}".${known && ` Known: ${known}.`}`);
   }
   return workspaces.get(name);
 }
@@ -115,14 +122,19 @@ export function createApp(opts: ApiOptions): Hono {
   const app = new Hono();
   const specs: readonly WorkspaceSpec[] = opts.logs ?? (opts.log !== undefined ? [{ log: opts.log }] : []);
   const env = opts.env ?? process.env;
+  const { isolation } = opts;
   /** Every route, flat and under its workspace; the handler gets the workspace and its freshly read view. */
   const route = (
     path: string,
     handler: (c: HonoContext, workspace: Workspace, view: LogView) => Response | Promise<Response>,
   ) => {
     const run = async (c: HonoContext) => {
-      const workspaces = await resolveWorkspaces({ cwd: opts.cwd, specs, env });
-      const workspace = pickWorkspace(workspaces, c.req.param('workspace'));
+      const name = c.req.param('workspace');
+      // An organisation's request reads only the workspace it names; a log with no given name must be read to know it.
+      const asked =
+        isolation && name !== undefined ? specs.filter((s) => s.name === undefined || s.name === name) : specs;
+      const workspaces = await resolveWorkspaces({ cwd: opts.cwd, specs: asked, env, isolation });
+      const workspace = pickWorkspace(workspaces, name, isolation !== undefined);
       return handler(c, workspace, await loadLogView(workspace.ctx.logRoot, workspace.ctx.config));
     };
     app.get(`/api/${path}`, run);
@@ -165,9 +177,11 @@ export function createApp(opts: ApiOptions): Hono {
   });
 
   app.get('/api/workspaces', async (c) => {
-    const { all } = await resolveWorkspaces({ cwd: opts.cwd, specs, env });
+    const { all, refused } = await resolveWorkspaces({ cwd: opts.cwd, specs, env, isolation });
     return c.json<WorkspacesResponse>({
       workspaces: all.map((w) => ({ name: w.name, product: w.ctx.config.product, default: all.length === 1 })),
+      // Never the log itself: it can be a place on the server.
+      ...(refused.length ? { refused: refused.map(({ name, message }) => ({ name: name ?? null, message })) } : {}),
     });
   });
 
@@ -245,7 +259,9 @@ export function createApp(opts: ApiOptions): Hono {
   app.onError((e, c) => {
     if (e instanceof RouteError) return fail(c, e.status, e.code, e.message);
     if (e instanceof AdrienError) return fail(c, HTTP_STATUS[e.code] ?? 500, e.code, e.message);
-    return fail(c, 500, 'INTERNAL_ERROR', e.message);
+    opts.onInternalError?.(e);
+    // An unexpected error can name the server's paths.
+    return fail(c, 500, 'INTERNAL_ERROR', isolation ? 'Something went wrong.' : e.message);
   });
   return app;
 }

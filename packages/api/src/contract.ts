@@ -35,6 +35,8 @@ export interface MetaResponse {
 /** `GET /api/workspaces` */
 export interface WorkspacesResponse {
   workspaces: { name: string; product: string; default: boolean }[];
+  /** Hosted version only: the logs of the organisation that cannot be served, and why. */
+  refused?: { name: string | null; message: string }[];
 }
 
 /** `GET /api/adrs` */

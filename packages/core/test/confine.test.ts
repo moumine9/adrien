@@ -9,7 +9,7 @@ import { adrText, tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { commitAll, initRepo } from './helpers/git.ts';
 
 const posixOnly = test.skipIf(process.platform === 'win32');
-const isolation = (): Isolation => ({ home: tmpDir(), commonUrls: [] });
+const isolation = (): Isolation => ({ home: tmpDir(), commonUrls: [], allowLocalLogs: true });
 
 /** A committed log repo; `config` is appended to its config file. */
 function logRepo(config = '', files: Record<string, string> = {}): string {
@@ -163,4 +163,16 @@ test('a committed .adrien folder is refused, but the one Adrien makes is not', a
   const own = logRepo();
   writeFiles(own, { '.adrien/index.db': '' });
   await expect(open(own)).resolves.toMatchObject({ logRoot: own });
+});
+
+test('without the test-only allowance, a log is served from under the home of its organisation only', async () => {
+  const rules: Isolation = { home: tmpDir(), commonUrls: [] };
+  const outside = logRepo();
+  const error = await open(outside, rules).catch((e: Error) => e);
+  expect(error).toMatchObject({ code: 'CONFIG_INVALID' });
+  expect((error as Error).message).not.toContain(outside);
+  const inside = join(rules.home, 'clone');
+  writeFiles(inside, { [CONFIG_FILE]: 'product: acme\n' });
+  initRepo(inside);
+  await expect(open(inside, rules)).resolves.toMatchObject({ config: { product: 'acme' } });
 });

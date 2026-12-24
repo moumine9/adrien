@@ -22,8 +22,11 @@ export interface CodeRepoContext {
  * operator owns every log, and a log's files are trusted.
  */
 export interface Isolation {
-  /** Lets a log be named by a `file:` URL, which reads the server's disk: for tests, never for a hosted server. */
-  allowFileUrls?: boolean;
+  /**
+   * Lets a log be named by a `file:` URL or by a path outside `home`, which read the server's disk: for tests, never for
+   * a hosted server.
+   */
+  allowLocalLogs?: boolean;
   /** A short-lived token for one of this organisation's repositories, or null when it needs none. */
   token?: (url: string) => Promise<string | null>;
   /** Where this organisation's clones are cached, instead of the server's own Adrien home. */
@@ -110,6 +113,9 @@ export async function syncCachedClone(dir: string, rules?: Isolation): Promise<v
 async function locate(log: string, baseDir: string, home: string, rules?: Isolation) {
   if (isGitUrl(log)) return { logRoot: await ensureCachedClone(log, home, rules), readOnly: true, logSource: log };
   const logRoot = resolve(baseDir, log);
+  if (rules && !rules.allowLocalLogs && !isInside(canonicalPath(logRoot), canonicalPath(rules.home))) {
+    throw new AdrienError('CONFIG_INVALID', 'An organisation is served only from its own clones.');
+  }
   return { logRoot, readOnly: false, logSource: logRoot };
 }
 

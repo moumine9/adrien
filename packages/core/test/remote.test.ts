@@ -12,7 +12,7 @@ const rules = (token?: Isolation['token']): Isolation => ({
   home: tmpDir(),
   commonUrls: [],
   token,
-  allowFileUrls: true,
+  allowLocalLogs: true,
 });
 const url = (dir: string) => pathToFileURL(dir).href;
 
@@ -133,6 +133,8 @@ test.each([
   ['git@github.com:acme/decisions.git'],
   ['http://github.com/acme/decisions.git'],
   ['https://'],
+  ['https://github.com/acme/decisions.git?access_token=s3cret'],
+  ['https://github.com/acme/decisions.git#s3cret'],
 ])('an isolated log cannot be named by %s, and the refusal does not repeat it', async (target) => {
   const own = { home: tmpDir(), commonUrls: [] };
   const error = await ensureCachedClone(target, own.home, own).catch((e: Error) => e);
