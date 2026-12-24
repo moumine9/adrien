@@ -2,6 +2,7 @@ import {
   AdrIndex,
   AdrienError,
   adrHistoryUrl,
+  assertCanLocate,
   type Context,
   EXPORT_FORMATS,
   type ExportFormat,
@@ -210,7 +211,9 @@ export function createApp(opts: ApiOptions): Hono {
   route('for', async (c, { ctx }, view) => {
     const paths = all(c, 'path');
     if (!paths.length) throw new AdrienError('INVALID_INPUT', 'Give at least one file: /api/for?path=src/a.ts');
-    const { files, notes, commonNotes } = await forFilesWithCommon(ctx, view, paths, c.req.query('repository'));
+    const repository = c.req.query('repository');
+    await assertCanLocate(ctx, repository);
+    const { files, notes, commonNotes } = await forFilesWithCommon(ctx, view, paths, repository);
     return c.json<ForResponse>({
       files,
       ...(notes.length > 0 ? { notes } : {}),

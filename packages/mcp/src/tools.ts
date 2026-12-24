@@ -2,6 +2,7 @@ import {
   type Adr,
   AdrIndex,
   AdrienError,
+  assertCanLocate,
   type Context,
   createAdr,
   type Filters,
@@ -79,6 +80,7 @@ export function registerTools(server: McpServer, opts: ServerOptions): void {
       inputSchema: { paths: z.array(z.string().min(1)).min(1).max(50), repository: z.string().min(1).optional() },
     },
     handler(opts, async ({ paths, repository }: { paths: string[]; repository?: string }, ctx, view) => {
+      await assertCanLocate(ctx, repository);
       const { files, notes, commonNotes } = await forFilesWithCommon(ctx, view, paths, repository);
       return ok({
         files,

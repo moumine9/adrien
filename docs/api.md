@@ -48,7 +48,8 @@ token and the host check are the same for every workspace.
 - `GET /api/for` takes code paths, not workspace names: they are answered against the workspace the route names.
 - `GET /api/for` also takes `repository`, the address of the code repository's git remote (`https` or `ssh`, without any
   user name or token). Paths are then relative to the root of that repository, whatever folder the server runs in. It
-  answers 404 (`REPOSITORY_UNKNOWN`) when no component names the repository.
+  answers 404 (`REPOSITORY_UNKNOWN`) when no component names the repository. A server that does not run inside the code
+  answers 400 without it. It is part of the URL, so a proxy may log it: never put a credential in it.
 - A `GET /api/for` decision has `workspace`: `null` for the product's own log, or the name of the common log it comes
   from (the `common` field of `adrien.config.yaml`). When that common log cannot be read, its decisions are left out and
   `common_notes` says why; the product's own decisions are still returned. `notes` stays the product log's own

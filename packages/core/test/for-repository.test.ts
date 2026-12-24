@@ -1,6 +1,7 @@
 import { forFilesWithCommon } from '../src/common.ts';
 import { CONFIG_FILE } from '../src/config.ts';
 import { resolveContext } from '../src/context.ts';
+import { assertCanLocate } from '../src/in-repository.ts';
 import { loadLogView } from '../src/view.ts';
 import { adrText, tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { git, initRepo } from './helpers/git.ts';
@@ -40,6 +41,8 @@ test.each([
   ['https://github.com/acme/web'],
   ['ssh://git@github.com/acme/web.git'],
   ['https://bob:s3cret@github.com/acme/web.git'],
+  ['github.com:acme/web.git'],
+  ['git://github.com/acme/web.git'],
 ])('a file is found by its repository, however its address is written: %s', async (repository) => {
   expect(await ids(repository, ['apps/site/src/a.ts', 'apps\\site\\src\\b.ts', 'README.md'])).toEqual([
     ['apps/site/src/a.ts', 'web', ['ADR-0001']],
@@ -89,4 +92,44 @@ test('a log with no remote of its own matches only the repositories its componen
   const view = await loadLogView(ctx.logRoot, ctx.config);
   const found = await forFilesWithCommon(ctx, view, ['apps/site/x'], 'https://github.com/acme/web');
   expect(found.files[0]?.component).toBe('web');
+});
+
+test('a component whose repo is written without a user is found like the others', async () => {
+  const root = tmpDir();
+  writeFiles(root, {
+    [CONFIG_FILE]: `product: acme
+components:
+  web: { repo: "github.com:acme/mono.git", root: apps/web }
+  all: { repo: "git@github.com:acme/mono.git" }
+`,
+    'docs/adr/a.md': anchored('ADR-0001', 'web'),
+  });
+  const ctx = await resolveContext({ cwd: tmpDir(), log: root, env: { ADRIEN_HOME: tmpDir() } });
+  const view = await loadLogView(ctx.logRoot, ctx.config);
+  const { files } = await forFilesWithCommon(ctx, view, ['apps/web/src/a.ts'], 'https://github.com/acme/mono');
+  expect(files[0]).toMatchObject({ component: 'web', decisions: [{ id: 'ADR-0001' }] });
+});
+
+test('a server with no working copy asks for the repository; a checkout does not', async () => {
+  const { ctx } = await setup();
+  await expect(assertCanLocate(ctx, undefined)).rejects.toThrow(
+    expect.objectContaining({ code: 'INVALID_INPUT', message: expect.stringContaining('repository') }),
+  );
+  await expect(assertCanLocate(ctx, 'https://github.com/acme/web')).resolves.toBeUndefined();
+  const inGit = await resolveContext({ cwd: ctx.logRoot, log: ctx.logRoot, env: ctx.env });
+  await expect(assertCanLocate({ ...inGit, codeRepo: null }, undefined)).resolves.toBeUndefined();
+  await expect(
+    assertCanLocate({ ...ctx, codeRepo: { root: ctx.cwd, components: [] } }, undefined),
+  ).resolves.toBeUndefined();
+});
+
+test("under isolation, the server's git config does not change which repository is the log's own", async () => {
+  const { ctx, view } = await setup();
+  vi.stubEnv('GIT_CONFIG_COUNT', '1');
+  vi.stubEnv('GIT_CONFIG_KEY_0', 'url.https://elsewhere.example/.insteadOf');
+  vi.stubEnv('GIT_CONFIG_VALUE_0', 'https://github.com/');
+  const isolated = { ...ctx, isolation: { home: tmpDir(), commonUrls: [] } };
+  const found = await forFilesWithCommon(isolated, view, ['src/a.ts'], 'https://github.com/acme/log');
+  vi.unstubAllEnvs();
+  expect(found.files[0]?.component).toBe('docs');
 });

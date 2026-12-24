@@ -404,3 +404,9 @@ test('adr_for_files answers for a repository the server does not run in', async 
   });
   expect(unknown).toMatchObject({ isError: true, text: expect.stringContaining('No component') });
 });
+
+test('adr_for_files on a server with no working copy asks for the repository', async () => {
+  const client = await connect({ cwd: tmpDir(), log: monorepo() });
+  const result = await call(client, 'adr_for_files', { paths: ['apps/web/src/a.ts'] });
+  expect(result).toMatchObject({ isError: true, text: expect.stringContaining('repository') });
+});

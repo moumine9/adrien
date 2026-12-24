@@ -3,10 +3,11 @@ import type { Context } from './context.ts';
 import { AdrienError } from './errors.ts';
 import { gitToplevel, remoteUrl } from './git.ts';
 import { toPosix } from './log.ts';
+import { isolatedEnv } from './remote.ts';
 import { normalizeRepoUrl } from './repo-url.ts';
 
-/** An address another machine can have: `https`, `http` or `ssh`, or `user@host:path`. Never a path or `file:`. */
-const NETWORK = /^((https?|ssh):\/\/[^/]|[\w.-]+@[\w.-]+:)/i;
+/** An address another machine can have: `https`, `http`, `ssh`, `git` or `host:path`. Never a path or `file:`. */
+const NETWORK = /^((https?|ssh|git):\/\/[^/]|([\w.-]+@)?[\w.-]{2,}:(?!\/\/))/i;
 
 /** A folder that stands for the caller's repository: paths are only compared with it, never read. */
 const CALLER = resolve('/adrien-caller-repository');
@@ -39,7 +40,9 @@ export async function contextInRepository(ctx: Context, repository: string, path
   }
   for (const path of paths) assertInRepository(path);
   const top = await gitToplevel(ctx.logRoot);
-  const origin = top ? await remoteUrl(top) : null;
+  // Under isolation the server's git config must not rewrite the answer (`insteadOf`).
+  const env = ctx.isolation && (await isolatedEnv(null, ctx.isolation));
+  const origin = top ? await remoteUrl(top, 'origin', env) : null;
   const own = origin === null ? null : identityOf(origin);
   const components = Object.entries(ctx.config.components)
     .filter(([, def]) => (def.repo === '.' ? own : identityOf(def.repo ?? '')) === identity)
@@ -51,4 +54,13 @@ export async function contextInRepository(ctx: Context, repository: string, path
     );
   }
   return { ...ctx, cwd: CALLER, codeRepo: { root: CALLER, components } };
+}
+
+/**
+ * Refuses a question about files that names no repository on a server holding no code: it would be answered as if no
+ * decision applied (ADR-0043). A server run inside a working copy needs none.
+ */
+export async function assertCanLocate(ctx: Context, repository: string | undefined): Promise<void> {
+  if (repository !== undefined || ctx.codeRepo || (await gitToplevel(ctx.cwd))) return;
+  throw invalid('This server does not run inside the code: give `repository`, the address of its git remote.');
 }

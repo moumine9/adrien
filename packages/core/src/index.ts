@@ -12,6 +12,7 @@ export * from './frontmatter.ts';
 export * from './git.ts';
 export * from './history-url.ts';
 export * from './ids.ts';
+export * from './in-repository.ts';
 export * from './index-db.ts';
 export * from './lint.ts';
 export { type LockOptions, withAdrLocks } from './lock.ts';
