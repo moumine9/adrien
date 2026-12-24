@@ -24,6 +24,19 @@ describe('api', () => {
     expect(calls).toEqual(['/api/meta']);
   });
 
+  it.each([
+    ['/', '/api/meta'],
+    ['/index.html', '/api/meta'],
+    ['/tools/adrien/', '/tools/adrien/api/meta'],
+    ['//evil.example/', '/evil.example/api/meta'],
+    ['//', '/api/meta'],
+  ])('calls the API next to the page served at %s', async (pathname, expected) => {
+    vi.stubGlobal('location', { pathname });
+    stubFetch(createMockFetch());
+    await api.meta(undefined).catch(() => undefined);
+    expect(calls).toEqual([expected]);
+  });
+
   it('passes the decision filters as query parameters', async () => {
     stubFetch(createMockFetch());
     await api.adrs(undefined, { ...EMPTY_FILTERS, tag: ['security'], status: ['accepted'], pending: true, q: 'vault' });
