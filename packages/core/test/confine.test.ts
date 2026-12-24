@@ -48,11 +48,14 @@ test.each([
   ['components:\n  web: { repo: ".", root: ../.. }\n', 'root of component web'],
   ["components:\n  web: { repo: '.', root: 'a\\..\\..' }\n", 'root of component web'],
   ["adr_dir: 'a\\..\\..'\n", 'adr_dir'],
-  // One folder name to the file system, three to whoever converts it: both readings must stay inside.
-  ["adr_dir: 'a\\b/../../victim'\n", 'adr_dir'],
   ['adr_dir: adrien.config.yaml\n', 'adr_dir'],
 ])('a config path that leaves the clone is refused: %s', async (config, named) => {
   await expect(open(logRepo(config))).rejects.toThrow(refusal(named));
+});
+
+// One folder name to a POSIX file system, two to whoever converts the backslash: both readings must stay inside.
+posixOnly('an adr_dir that leaves the clone in one of its two readings is refused', async () => {
+  await expect(open(logRepo("adr_dir: 'a\\b/../../victim'\n"))).rejects.toThrow(refusal('adr_dir'));
 });
 
 posixOnly.each([
