@@ -53,10 +53,9 @@ export async function gitToplevel(dir: string): Promise<string | null> {
 }
 
 /** Stops a process and those it started: the helper git talks to a server with would otherwise outlive it. */
-function stopAll(child: ChildProcess): void {
+function stopAll(child: ChildProcess, signal: 'SIGTERM' | 'SIGKILL'): void {
   if (process.platform !== 'win32') {
-    // Not SIGKILL: git removes its own locks when it is asked to stop.
-    process.kill(-(child.pid as number), 'SIGTERM');
+    process.kill(-(child.pid as number), signal);
     return;
   }
   const taskkill = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' });
@@ -65,13 +64,23 @@ function stopAll(child: ChildProcess): void {
 }
 
 /** Runs a git command that reaches a server for an organisation; false when it fails or takes longer than `timeoutMs`. */
-export function gitWithin(cwd: string, args: string[], env: NodeJS.ProcessEnv, timeoutMs: number): Promise<boolean> {
+export function gitWithin(
+  cwd: string,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+  timeoutMs: number,
+  graceMs = 3000,
+): Promise<boolean> {
   return new Promise((done) => {
     const detached = process.platform !== 'win32';
     const child = spawn('git', [...HARDENING, ...args], { cwd, env, stdio: 'ignore', detached });
-    const timer = setTimeout(() => stopAll(child), timeoutMs);
+    // Asked first, since git then removes its own locks; made to soon after, in case it does not listen.
+    const timers = [
+      setTimeout(() => stopAll(child, 'SIGTERM'), timeoutMs),
+      setTimeout(() => stopAll(child, 'SIGKILL'), timeoutMs + graceMs),
+    ];
     const end = (ok: boolean) => {
-      clearTimeout(timer);
+      timers.forEach(clearTimeout);
       done(ok);
     };
     child.on('error', () => end(false));
@@ -222,11 +231,12 @@ function present(path: string): boolean {
   }
 }
 
-/** Tracked and untracked (non-ignored) files under `subdir`, relative to `subdir`. */
-export async function listFiles(repoDir: string, subdir = ''): Promise<string[]> {
+/** Tracked and untracked (non-ignored) files under `subdir`, relative to `subdir`; throws when limits are given and passed. */
+export async function listFiles(repoDir: string, subdir = '', limits?: LogLimits): Promise<string[]> {
   const root = join(repoDir, subdir);
   if (!existsSync(root)) return [];
-  const out = await git(root, ['ls-files', '-z', '-co', '--exclude-standard', '--', '.']);
+  const out = await git(root, ['ls-files', '-z', '-co', '--exclude-standard', '--', '.'], undefined, limits?.listing);
+  if (out === null && limits) throw tooLarge('its repository has too many files');
   if (out !== null)
     return out
       .split('\0')

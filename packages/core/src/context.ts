@@ -137,7 +137,7 @@ export async function syncCachedClone(dir: string, rules?: Isolation): Promise<v
   }
   const ref = (await resolveBaseRef(dir)) ?? 'origin/HEAD';
   // A checkout runs the filters git is configured with: it gets the same environment as the fetch.
-  if (!(await run(dir, ['checkout', '--quiet', '--detach', ref], env, rules))) {
+  if (!(await run(dir, ['checkout', '--quiet', ...(rules ? ['--force'] : []), '--detach', ref], env, rules))) {
     throw new AdrienError('CONFIG_INVALID', `Could not check out ${ref} in the cached ADR log.`);
   }
   // What was just fetched has not been judged yet.

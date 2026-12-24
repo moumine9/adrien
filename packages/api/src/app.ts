@@ -9,6 +9,7 @@ import {
   exportLog,
   type Filters,
   forFilesWithCommon,
+  HOSTED_LIMITS,
   type Isolation,
   type LogView,
   modifiedAtById,
@@ -50,6 +51,7 @@ export interface ApiOptions {
   /**
    * Serves the workspaces of one organisation of a hosted server (ADR-0040). Who the person is and what they may see is
    * settled by the caller, before this app and in `logs`: here there are still no accounts (ADR-0030).
+   * A log's files can still keep the process busy: run this in a process with a memory limit that can be stopped.
    */
   isolation?: Isolation;
   /** Told of every unexpected error; an organisation is only answered that there was one. */
@@ -203,7 +205,7 @@ export function createApp(opts: ApiOptions): Hono {
     // Every match, ranked: the index holds at most one row per base ADR and one per pending change.
     const limit = view.base.length + view.pending.length;
     const results = await withIndex(ctx, view, (index) => (q ? index.search(q, filters, limit) : index.list(filters)));
-    const modified = await modifiedAtById(ctx.logRoot, view);
+    const modified = await modifiedAtById(ctx.logRoot, view, undefined, ctx.isolation && HOSTED_LIMITS);
     return c.json<AdrsResponse>({
       results: results.map((row) => ({
         ...row,
@@ -216,7 +218,8 @@ export function createApp(opts: ApiOptions): Hono {
   route('adrs/:id', async (c, { ctx }, view) => {
     // The route always matches an id: the helper's path is a plain string, so Hono cannot type the parameter.
     const id = c.req.param('id') as string;
-    const modified = (await modifiedAtById(ctx.logRoot, view)).get(id) ?? null;
+    const modified =
+      (await modifiedAtById(ctx.logRoot, view, undefined, ctx.isolation && HOSTED_LIMITS)).get(id) ?? null;
     return c.json(adrOf(view, id, modified, await adrHistoryUrl(ctx.logRoot, view, id)));
   });
 

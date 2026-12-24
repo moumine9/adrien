@@ -1,11 +1,14 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CONFIG_FILE } from '../src/config.ts';
+import { assertNoCommittedState } from '../src/confine.ts';
 import { ensureCachedClone, type Isolation, resolveContext, syncCachedClone } from '../src/context.ts';
-import { gitWithin, readTreeAtRef } from '../src/git.ts';
+import { gitWithin, listFiles, readTreeAtRef } from '../src/git.ts';
 import { assertWithin, HOSTED_LIMITS } from '../src/limits.ts';
+import { modifiedAtById } from '../src/modified.ts';
 import { viewOf } from '../src/view.ts';
 import { adrText, tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { commitAll, git, initRepo } from './helpers/git.ts';
@@ -16,6 +19,8 @@ const isolation = (rules: Partial<Isolation> = {}): Isolation => ({
   allowLocalLogs: true,
   ...rules,
 });
+/** The id of the empty blob. */
+const EMPTY = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
 const BIG = 'a'.repeat(HOSTED_LIMITS.file + 1);
 
 function logRepo(files: Record<string, string> = {}): string {
@@ -86,15 +91,15 @@ async function silentServer() {
 
 test('a clone from a server that never answers is stopped, git included, and leaves nothing', async () => {
   const { url, sockets } = await silentServer();
-  const rules = isolation({ gitTimeoutMs: 1500 });
+  const rules = isolation({ gitTimeoutMs: 5000 });
   const clone = ensureCachedClone(url, rules.home, rules);
   await Promise.all([
     expect(clone).rejects.toThrow('Could not clone'),
-    vi.waitFor(() => expect(sockets.size).toBe(1), { timeout: 1400 }),
+    vi.waitFor(() => expect(sockets.size).toBe(1), { timeout: 4800 }),
   ]);
   await vi.waitFor(() => expect(sockets.size).toBe(0), { timeout: 3000 });
   expect(readdirSync(join(rules.home, 'cache'))).toEqual([]);
-}, 15_000);
+}, 20_000);
 
 test('requests for one log share its clone, and what an interrupted clone left is not taken for it', async () => {
   const rules = isolation();
@@ -142,4 +147,27 @@ test('what is not a file has no size, and does not count', async () => {
   git(root, 'commit', '-qm', 'gitlink');
   const files = await readTreeAtRef(root, 'main', 'docs/adr', '.md', HOSTED_LIMITS);
   expect(files.map((f) => f.path)).toEqual(['docs/adr/a.md']);
+});
+
+test.skipIf(process.platform === 'win32')('a git that does not listen is made to stop', async () => {
+  const cwd = tmpDir();
+  const deaf = ['-c', "alias.deaf=!trap '' TERM; while :; do sleep 0.1; done", 'deaf'];
+  await expect(gitWithin(cwd, deaf, process.env, 200, 300)).resolves.toBe(false);
+});
+
+test('a list or a history too long to read is refused or left out, never read as empty', async () => {
+  const root = logRepo();
+  const tight = { ...HOSTED_LIMITS, listing: 10 };
+  await expect(listFiles(root, '', tight)).rejects.toThrow('too many files');
+  const log = await view(root, isolation());
+  expect((await modifiedAtById(root, log, undefined, tight)).get('ADR-0001')).toBeNull();
+  expect((await modifiedAtById(root, log, undefined, HOSTED_LIMITS)).get('ADR-0001')).toMatch(/^2/);
+});
+
+test('an .adrien folder with a list too long to read is still found', async () => {
+  const root = logRepo();
+  const names = Array.from({ length: 5500 }, (_, i) => `100644 ${EMPTY} 0\t.adrien/${'n'.repeat(190)}${i}\n`);
+  execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: root, input: '' });
+  execFileSync('git', ['update-index', '--index-info'], { cwd: root, input: names.join('') });
+  await expect(assertNoCommittedState(root)).rejects.toThrow('.adrien folder');
 });
