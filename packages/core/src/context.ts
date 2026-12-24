@@ -15,6 +15,17 @@ export interface CodeRepoContext {
   components: string[];
 }
 
+/**
+ * What keeps one organisation of a hosted server apart from the others (ADR-0040). Self-hosted, there is none: one
+ * operator owns every log, and a log's files are trusted.
+ */
+export interface Isolation {
+  /** Where this organisation's clones are cached, instead of the server's own Adrien home. */
+  home: string;
+  /** The git URLs of the logs of the organisation's workspaces: the only URLs a `common` field may name. */
+  commonUrls: readonly string[];
+}
+
 export interface Context {
   cwd: string;
   logRoot: string;
@@ -25,12 +36,14 @@ export interface Context {
   logSource: string;
   codeRepo: CodeRepoContext | null;
   env: NodeJS.ProcessEnv;
+  isolation?: Isolation;
 }
 
 export interface ResolveOptions {
   cwd: string;
   log?: string;
   env?: NodeJS.ProcessEnv;
+  isolation?: Isolation;
 }
 
 const NOT_FOUND =
@@ -75,8 +88,8 @@ export async function syncCachedClone(dir: string): Promise<void> {
   }
 }
 
-async function locate(log: string, baseDir: string, env: NodeJS.ProcessEnv) {
-  if (isGitUrl(log)) return { logRoot: await ensureCachedClone(log, adrienHome(env)), readOnly: true, logSource: log };
+async function locate(log: string, baseDir: string, home: string) {
+  if (isGitUrl(log)) return { logRoot: await ensureCachedClone(log, home), readOnly: true, logSource: log };
   const logRoot = resolve(baseDir, log);
   return { logRoot, readOnly: false, logSource: logRoot };
 }
@@ -103,20 +116,25 @@ async function detectCodeRepo(cwd: string, logRoot: string, config: LogConfig): 
 export async function resolveContext(opts: ResolveOptions): Promise<Context> {
   const env = opts.env ?? process.env;
   const cwd = canonicalPath(resolve(opts.cwd));
+  const home = opts.isolation?.home ?? adrienHome(env);
   let located: { logRoot: string; readOnly: boolean; logSource: string };
   if (opts.log) {
-    located = await locate(opts.log, cwd, env);
+    located = await locate(opts.log, cwd, home);
+  } else if (opts.isolation) {
+    throw new AdrienError('CONFIG_NOT_FOUND', 'No log was named: an organisation has no log of its own to discover.');
   } else {
     const logDir = findUp(cwd, CONFIG_FILE);
     const codeConfigDir = logDir ? null : findUp(cwd, CODE_CONFIG_FILE);
     const codeConfig = codeConfigDir ? loadCodeRepoConfig(codeConfigDir) : null;
     if (logDir) located = { logRoot: logDir, readOnly: false, logSource: logDir };
-    else if (codeConfig && codeConfigDir) located = await locate(codeConfig.log, codeConfigDir, env);
+    else if (codeConfig && codeConfigDir) located = await locate(codeConfig.log, codeConfigDir, home);
     else throw new AdrienError('CONFIG_NOT_FOUND', NOT_FOUND);
   }
   located = { ...located, logRoot: canonicalPath(located.logRoot) };
   const config = loadLogConfig(located.logRoot);
-  return { cwd, ...located, config, codeRepo: await detectCodeRepo(cwd, located.logRoot, config), env };
+  // An organisation's server holds no code: whatever surrounds its working directory is its own, not the customer's.
+  const codeRepo = opts.isolation ? null : await detectCodeRepo(cwd, located.logRoot, config);
+  return { cwd, ...located, config, codeRepo, env, ...(opts.isolation ? { isolation: opts.isolation } : {}) };
 }
 
 export const componentRoot = (config: LogConfig, id: string): string =>
@@ -167,3 +185,6 @@ export function checkoutPaths(env: NodeJS.ProcessEnv): Record<string, string> {
   }
   return paths;
 }
+
+/** The checkouts a context may look into: none in an isolated one, since they are the server's own. */
+export const checkoutPathsOf = (ctx: Context): Record<string, string> => (ctx.isolation ? {} : checkoutPaths(ctx.env));

@@ -1,0 +1,40 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { readCommon } from '../src/common.ts';
+import { CONFIG_FILE } from '../src/config.ts';
+import { resolveContext } from '../src/context.ts';
+import { git, gitToplevel, readTreeAtRef } from '../src/git.ts';
+import { tmpDir, writeFiles } from './helpers/fixtures.ts';
+import { initRepo } from './helpers/git.ts';
+
+/** A repo that commits a folder shaped like a git directory, whose config asks git to run a command. */
+function repoWithEmbeddedGitDir(marker: string): string {
+  const root = tmpDir();
+  const command = `touch '${marker.replace(/\\/g, '/')}'`;
+  writeFiles(root, {
+    [CONFIG_FILE]: 'product: acme\ncommon: ./inner\n',
+    [`inner/${CONFIG_FILE}`]: 'product: inner\n',
+    'inner/HEAD': 'ref: refs/heads/main\n',
+    'inner/config': `[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = "${command}"\n`,
+    'inner/objects/keep': '',
+    'inner/refs/keep': '',
+  });
+  initRepo(root);
+  return root;
+}
+
+test('git never treats a committed folder as a repository of its own', async () => {
+  const marker = join(tmpDir(), 'ran');
+  const inner = join(repoWithEmbeddedGitDir(marker), 'inner');
+  expect(await gitToplevel(inner)).toBeNull();
+  expect(await git(inner, ['status'])).toBeNull();
+  await expect(readTreeAtRef(inner, 'main', '.')).resolves.toEqual([]);
+  expect(existsSync(marker)).toBe(false);
+});
+
+test('reading a common log in such a folder runs nothing from it', async () => {
+  const marker = join(tmpDir(), 'ran');
+  const root = repoWithEmbeddedGitDir(marker);
+  await readCommon(await resolveContext({ cwd: root, env: {} }));
+  expect(existsSync(marker)).toBe(false);
+});

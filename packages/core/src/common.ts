@@ -1,9 +1,11 @@
-import { resolve } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
 import { workspaceNameOf } from './config.ts';
 import { adrienHome, type Context, ensureCachedClone, resolveContext } from './context.ts';
 import { AdrienError } from './errors.ts';
 import { adrsForFiles, type FileDecisions, unverifiedBaseNote } from './for-files.ts';
-import { isGitUrl } from './repo-url.ts';
+import { gitToplevel } from './git.ts';
+import { canonicalPath, isInside } from './paths.ts';
+import { isGitUrl, normalizeRepoUrl } from './repo-url.ts';
 import { type LogView, loadLogView } from './view.ts';
 
 /** The common log a product names in its `common` field: the decisions it holds bind the product. */
@@ -25,6 +27,32 @@ export interface UnreadableCommon {
 export type CommonResolution = { common: CommonLog } | { unreadable: UnreadableCommon };
 
 /**
+ * The one answer an isolated organisation gets for a common log it may not use or that cannot be read, so that it says
+ * nothing about what exists outside the organisation.
+ */
+const NOT_READABLE = 'it is not a log of this organisation that can be read';
+
+/**
+ * Where to read the log `ctx` names as `source`, or null when its organisation may not: in an isolated context only a
+ * URL of one of its own logs (the one it registered, not the one the log wrote) or a relative path inside the same clone.
+ */
+async function commonLocation(ctx: Context, source: string): Promise<string | null> {
+  const rules = ctx.isolation;
+  if (isGitUrl(source)) {
+    if (!rules) return source;
+    const wanted = normalizeRepoUrl(source);
+    return rules.commonUrls.find((url) => normalizeRepoUrl(url) === wanted) ?? null;
+  }
+  const path = resolve(ctx.logRoot, source);
+  if (!rules) return path;
+  if (isAbsolute(source)) return null;
+  const clone = (await gitToplevel(ctx.logRoot)) ?? ctx.logRoot;
+  // The resolved path is what gets read, so a link changed after the check is not followed.
+  const real = canonicalPath(path);
+  return isInside(real, clone) ? real : null;
+}
+
+/**
  * Reads the common log of `ctx` without throwing, so a product's own decisions can still be shown when it is
  * unreachable. A relative path resolves against the product log root, as a `--log` entry does. The common log's own
  * `common` field is ignored: a common log does not chain to another.
@@ -32,9 +60,11 @@ export type CommonResolution = { common: CommonLog } | { unreadable: UnreadableC
 export async function readCommon(ctx: Context, env?: NodeJS.ProcessEnv): Promise<CommonResolution | null> {
   const source = ctx.config.common;
   if (source === undefined) return null;
-  const log = isGitUrl(source) ? source : resolve(ctx.logRoot, source);
+  const refused: CommonResolution = { unreadable: { kind: 'unreachable', location: source, message: NOT_READABLE } };
   try {
-    const commonCtx = await resolveContext({ cwd: ctx.cwd, log, env: env ?? ctx.env });
+    const log = await commonLocation(ctx, source);
+    if (log === null) return refused;
+    const commonCtx = await resolveContext({ cwd: ctx.cwd, log, env: env ?? ctx.env, isolation: ctx.isolation });
     if (commonCtx.logRoot === ctx.logRoot) {
       return {
         unreadable: {
@@ -57,6 +87,8 @@ export async function readCommon(ctx: Context, env?: NodeJS.ProcessEnv): Promise
     }
     return { common: { name, ctx: commonCtx, view: await loadLogView(commonCtx.logRoot, commonCtx.config) } };
   } catch (e) {
+    // The error of a failed read can name paths on the server: an isolated organisation gets none of it.
+    if (ctx.isolation) return refused;
     return { unreadable: { kind: 'unreachable', location: source, message: (e as Error).message } };
   }
 }
@@ -68,7 +100,14 @@ export async function readCommon(ctx: Context, env?: NodeJS.ProcessEnv): Promise
 export async function commonCloneDir(ctx: Context, env?: NodeJS.ProcessEnv): Promise<string | null> {
   const source = ctx.config.common;
   if (source === undefined || !isGitUrl(source)) return null;
-  return ensureCachedClone(source, adrienHome(env ?? ctx.env));
+  const rules = ctx.isolation;
+  if (!rules) return ensureCachedClone(source, adrienHome(env ?? ctx.env));
+  try {
+    const url = await commonLocation(ctx, source);
+    return url === null ? null : await ensureCachedClone(url, rules.home);
+  } catch {
+    return null;
+  }
 }
 
 /**
