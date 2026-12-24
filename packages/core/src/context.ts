@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import YAML from 'yaml';
 import { CODE_CONFIG_FILE, CONFIG_FILE, findUp, type LogConfig, loadCodeRepoConfig, loadLogConfig } from './config.ts';
+import { assertConfigConfined, assertLinksConfined } from './confine.ts';
 import { AdrienError } from './errors.ts';
 import { git, gitToplevel, remoteUrl, resolveBaseRef } from './git.ts';
 import { toPosix } from './log.ts';
@@ -113,6 +114,22 @@ async function detectCodeRepo(cwd: string, logRoot: string, config: LogConfig): 
   return components.length ? { root, components } : null;
 }
 
+/** The config of an isolated log, read only once nothing in its clone can lead outside it (ADR-0040). */
+async function loadConfinedConfig(logRoot: string): Promise<LogConfig> {
+  const clone = (await gitToplevel(logRoot)) ?? logRoot;
+  assertLinksConfined(clone);
+  try {
+    const config = loadLogConfig(logRoot);
+    assertConfigConfined(clone, logRoot, config);
+    return config;
+  } catch (e) {
+    // A customer reads this message: where their clone sits on the server is not theirs to know.
+    const known = e instanceof AdrienError ? e : new AdrienError('CONFIG_INVALID', `Cannot read ${CONFIG_FILE}`);
+    const message = known.message.replaceAll(join(clone, '/'), '').replaceAll(clone, 'the repository');
+    throw new AdrienError(known.code, message);
+  }
+}
+
 export async function resolveContext(opts: ResolveOptions): Promise<Context> {
   const env = opts.env ?? process.env;
   const cwd = canonicalPath(resolve(opts.cwd));
@@ -131,7 +148,7 @@ export async function resolveContext(opts: ResolveOptions): Promise<Context> {
     else throw new AdrienError('CONFIG_NOT_FOUND', NOT_FOUND);
   }
   located = { ...located, logRoot: canonicalPath(located.logRoot) };
-  const config = loadLogConfig(located.logRoot);
+  const config = opts.isolation ? await loadConfinedConfig(located.logRoot) : loadLogConfig(located.logRoot);
   // An organisation's server holds no code: whatever surrounds its working directory is its own, not the customer's.
   const codeRepo = opts.isolation ? null : await detectCodeRepo(cwd, located.logRoot, config);
   return { cwd, ...located, config, codeRepo, env, ...(opts.isolation ? { isolation: opts.isolation } : {}) };
