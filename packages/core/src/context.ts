@@ -9,6 +9,7 @@ import { AdrienError } from './errors.ts';
 import { git, gitToplevel, remoteUrl, resolveBaseRef } from './git.ts';
 import { toPosix } from './log.ts';
 import { canonicalPath, isInside } from './paths.ts';
+import { isolatedEnv } from './remote.ts';
 import { isGitUrl, normalizeRepoUrl } from './repo-url.ts';
 
 export interface CodeRepoContext {
@@ -21,6 +22,8 @@ export interface CodeRepoContext {
  * operator owns every log, and a log's files are trusted.
  */
 export interface Isolation {
+  /** A short-lived token for one of this organisation's repositories, or null when it needs none. */
+  token?: (url: string) => Promise<string | null>;
   /** Where this organisation's clones are cached, instead of the server's own Adrien home. */
   home: string;
   /** The git URLs of the logs of the organisation's workspaces: the only URLs a `common` field may name. */
@@ -54,7 +57,7 @@ export function adrienHome(env: NodeJS.ProcessEnv = process.env): string {
   return env.ADRIEN_HOME || join(homedir(), '.adrien');
 }
 
-export async function ensureCachedClone(url: string, home: string): Promise<string> {
+export async function ensureCachedClone(url: string, home: string, rules?: Isolation): Promise<string> {
   const identity = normalizeRepoUrl(url);
   const prefix = identity.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(-40);
   const hash = createHash('sha256').update(identity).digest('hex').slice(0, 24);
@@ -69,15 +72,16 @@ export async function ensureCachedClone(url: string, home: string): Promise<stri
     throw new AdrienError('CONFIG_INVALID', `Expected cached ADR log origin ${url}, found ${origin ?? 'no origin'}`);
   }
   mkdirSync(dirname(dir), { recursive: true });
-  if ((await git(home, ['clone', '--quiet', url, dir])) === null) {
+  if ((await git(home, ['clone', '--quiet', url, dir], rules && (await isolatedEnv(url, rules)))) === null) {
     throw new AdrienError('CONFIG_INVALID', `Could not clone the ADR log from ${url}`);
   }
   return dir;
 }
 
 /** Brings a cached clone up to date. Throws when it cannot, so a caller never reports success on a stale copy. */
-export async function syncCachedClone(dir: string): Promise<void> {
-  if ((await git(dir, ['fetch', '--quiet', 'origin'])) === null) {
+export async function syncCachedClone(dir: string, rules?: Isolation): Promise<void> {
+  const env = rules && (await isolatedEnv(await remoteUrl(dir), rules));
+  if ((await git(dir, ['fetch', '--quiet', 'origin'], env)) === null) {
     throw new AdrienError(
       'CONFIG_INVALID',
       'Could not fetch the ADR log from its origin: showing the last copy it had.',
@@ -87,10 +91,12 @@ export async function syncCachedClone(dir: string): Promise<void> {
   if ((await git(dir, ['checkout', '--quiet', '--detach', ref])) === null) {
     throw new AdrienError('CONFIG_INVALID', `Could not check out ${ref} in the cached ADR log.`);
   }
+  // What was just fetched has not been judged yet.
+  if (rules) assertLinksConfined(dir);
 }
 
-async function locate(log: string, baseDir: string, home: string) {
-  if (isGitUrl(log)) return { logRoot: await ensureCachedClone(log, home), readOnly: true, logSource: log };
+async function locate(log: string, baseDir: string, home: string, rules?: Isolation) {
+  if (isGitUrl(log)) return { logRoot: await ensureCachedClone(log, home, rules), readOnly: true, logSource: log };
   const logRoot = resolve(baseDir, log);
   return { logRoot, readOnly: false, logSource: logRoot };
 }
@@ -137,7 +143,7 @@ export async function resolveContext(opts: ResolveOptions): Promise<Context> {
   const home = opts.isolation?.home ?? adrienHome(env);
   let located: { logRoot: string; readOnly: boolean; logSource: string };
   if (opts.log) {
-    located = await locate(opts.log, cwd, home);
+    located = await locate(opts.log, cwd, home, opts.isolation);
   } else if (opts.isolation) {
     throw new AdrienError('CONFIG_NOT_FOUND', 'No log was named: an organisation has no log of its own to discover.');
   } else {
@@ -145,7 +151,7 @@ export async function resolveContext(opts: ResolveOptions): Promise<Context> {
     const codeConfigDir = logDir ? null : findUp(cwd, CODE_CONFIG_FILE);
     const codeConfig = codeConfigDir ? loadCodeRepoConfig(codeConfigDir) : null;
     if (logDir) located = { logRoot: logDir, readOnly: false, logSource: logDir };
-    else if (codeConfig && codeConfigDir) located = await locate(codeConfig.log, codeConfigDir, home);
+    else if (codeConfig && codeConfigDir) located = await locate(codeConfig.log, codeConfigDir, home, opts.isolation);
     else throw new AdrienError('CONFIG_NOT_FOUND', NOT_FOUND);
   }
   located = { ...located, logRoot: canonicalPath(located.logRoot) };

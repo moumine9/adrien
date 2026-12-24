@@ -14,10 +14,11 @@ const MAX_BUFFER = 256 * 1024 * 1024;
 const HARDENING = ['-c', 'safe.bareRepository=explicit'];
 
 /** Runs git; resolves stdout, or null when git fails (not a repo, unknown ref, offline…). */
-export async function git(cwd: string, args: string[]): Promise<string | null> {
+export async function git(cwd: string, args: string[], env?: NodeJS.ProcessEnv): Promise<string | null> {
   try {
     const { stdout } = await execFileAsync('git', [...HARDENING, ...args], {
       cwd,
+      env,
       maxBuffer: MAX_BUFFER,
       encoding: 'utf8',
     });

@@ -104,7 +104,7 @@ export async function commonCloneDir(ctx: Context, env?: NodeJS.ProcessEnv): Pro
   if (!rules) return ensureCachedClone(source, adrienHome(env ?? ctx.env));
   try {
     const url = await commonLocation(ctx, source);
-    return url === null ? null : await ensureCachedClone(url, rules.home);
+    return url === null ? null : await ensureCachedClone(url, rules.home, rules);
   } catch {
     return null;
   }
