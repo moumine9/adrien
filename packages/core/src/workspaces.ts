@@ -1,5 +1,5 @@
 import { isWorkspaceName, workspaceNameOf } from './config.ts';
-import { type Context, resolveContext, splitEntries } from './context.ts';
+import { type Context, type Isolation, resolveContext, splitEntries } from './context.ts';
 import { AdrienError } from './errors.ts';
 
 /** The name of the only workspace of an instance whose log has no usable name of its own. */
@@ -52,6 +52,7 @@ export async function resolveWorkspaces(opts: {
   cwd: string;
   specs: readonly WorkspaceSpec[];
   env?: NodeJS.ProcessEnv;
+  isolation?: Isolation;
 }): Promise<Workspaces> {
   const specs = opts.specs.length ? opts.specs : [{}];
   const all: Workspace[] = [];
@@ -61,7 +62,7 @@ export async function resolveWorkspaces(opts: {
     if (spec.name !== undefined && !isWorkspaceName(spec.name)) {
       throw new AdrienError('INVALID_INPUT', `"${spec.name}" is not a valid workspace name.`);
     }
-    const ctx = await resolveContext({ cwd: opts.cwd, log: spec.log, env: opts.env });
+    const ctx = await resolveContext({ cwd: opts.cwd, log: spec.log, env: opts.env, isolation: opts.isolation });
     // A single log that cannot name itself (a product with no ASCII letters) is still served, as "default".
     const name = spec.name ?? workspaceNameOf(ctx.config) ?? (specs.length === 1 ? DEFAULT_WORKSPACE : null);
     if (name === null) {
