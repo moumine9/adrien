@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { readCommon } from '../src/common.ts';
 import { CONFIG_FILE } from '../src/config.ts';
 import { resolveContext } from '../src/context.ts';
-import { git, gitToplevel, readTreeAtRef } from '../src/git.ts';
+import { assertSafeGit, git, gitToplevel, readTreeAtRef } from '../src/git.ts';
 import { tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { initRepo } from './helpers/git.ts';
 
@@ -37,4 +37,22 @@ test('reading a common log in such a folder runs nothing from it', async () => {
   const root = repoWithEmbeddedGitDir(marker);
   await readCommon(await resolveContext({ cwd: root, env: {} }));
   expect(existsSync(marker)).toBe(false);
+});
+
+test.each([
+  ['git version 2.37.9', false],
+  ['git version 1.99.0', false],
+  ['no version', false],
+  [null, false],
+  ['git version 2.38.0', true],
+  ['git version 2.45.1.windows.1', true],
+  ['git version 3.0.0', true],
+])('a server that needs the hardening accepts "%s": %s', async (printed, accepted) => {
+  const check = assertSafeGit(async () => printed);
+  if (accepted) await expect(check).resolves.toBeUndefined();
+  else await expect(check).rejects.toThrow(expect.objectContaining({ code: 'CONFIG_INVALID' }));
+});
+
+test('the git these tests run with is recent enough', async () => {
+  await expect(assertSafeGit()).resolves.toBeUndefined();
 });

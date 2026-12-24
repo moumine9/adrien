@@ -7,7 +7,7 @@ import { gitToplevel } from './git.ts';
 import { contextInRepository } from './in-repository.ts';
 import { canonicalPath, isInside } from './paths.ts';
 import { isGitUrl, normalizeRepoUrl } from './repo-url.ts';
-import { type LogView, loadLogView } from './view.ts';
+import { type LogView, viewOf } from './view.ts';
 
 /** The common log a product names in its `common` field: the decisions it holds bind the product. */
 export interface CommonLog {
@@ -86,7 +86,7 @@ export async function readCommon(ctx: Context, env?: NodeJS.ProcessEnv): Promise
         },
       };
     }
-    return { common: { name, ctx: commonCtx, view: await loadLogView(commonCtx.logRoot, commonCtx.config) } };
+    return { common: { name, ctx: commonCtx, view: await viewOf(commonCtx) } };
   } catch (e) {
     // The error of a failed read can name paths on the server: an isolated organisation gets none of it.
     if (ctx.isolation) return refused;

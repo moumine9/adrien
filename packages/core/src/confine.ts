@@ -1,8 +1,9 @@
-import { readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { CONFIG_FILE, type LogConfig } from './config.ts';
 import { AdrienError } from './errors.ts';
 import { git } from './git.ts';
+import { HOSTED_LIMITS } from './limits.ts';
 import { toPosix } from './log.ts';
 import { isInside } from './paths.ts';
 
@@ -55,6 +56,13 @@ export function assertConfigConfined(clone: string, logRoot: string, config: Log
  * what is there must be Adrien's own, never a customer's.
  */
 export async function assertNoCommittedState(clone: string): Promise<void> {
-  const tracked = await git(clone, ['ls-files', '--', ':(glob)**/.adrien/**', ':(glob)**/.adrien']);
-  if (tracked) throw new AdrienError('CONFIG_INVALID', 'This log cannot be served: it commits an .adrien folder.');
+  const tracked = await git(
+    clone,
+    ['ls-files', '--', ':(glob)**/.adrien/**', ':(glob)**/.adrien'],
+    undefined,
+    HOSTED_LIMITS.file,
+  );
+  // In a repository, no answer is one that was too long to read.
+  if (tracked || (tracked === null && existsSync(join(clone, '.git'))))
+    throw new AdrienError('CONFIG_INVALID', 'This log cannot be served: it commits an .adrien folder.');
 }

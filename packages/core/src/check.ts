@@ -4,6 +4,7 @@ import { readCommon } from './common.ts';
 import { workspaceNameOf } from './config.ts';
 import { type Context, checkoutPathsOf, componentRoot } from './context.ts';
 import { gitToplevel, listFiles } from './git.ts';
+import { HOSTED_LIMITS } from './limits.ts';
 import { lintAdrs } from './lint.ts';
 import type { Adr, Status } from './model.ts';
 import { parseRef } from './ref.ts';
@@ -282,7 +283,7 @@ async function checkAnchors(ctx: Context, adrs: Adr[], here: boolean, out: Diagn
       unverified.push(component);
       continue;
     }
-    const files = await listFiles(root);
+    const files = await listFiles(root, '', ctx.isolation && HOSTED_LIMITS);
     for (const { adr, raw, glob } of uses) {
       if (!files.some((f) => anchorMatches({ component, glob }, component, f))) {
         out.push({
