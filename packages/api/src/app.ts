@@ -11,12 +11,12 @@ import {
   forFilesWithCommon,
   type Isolation,
   type LogView,
-  loadLogView,
   modifiedAtById,
   resolveWorkspaces,
   runCheck,
   STATUSES,
   type Status,
+  viewOf,
   type Workspace,
   type WorkspaceSpec,
   type Workspaces,
@@ -135,7 +135,7 @@ export function createApp(opts: ApiOptions): Hono {
         isolation && name !== undefined ? specs.filter((s) => s.name === undefined || s.name === name) : specs;
       const workspaces = await resolveWorkspaces({ cwd: opts.cwd, specs: asked, env, isolation });
       const workspace = pickWorkspace(workspaces, name, isolation !== undefined);
-      return handler(c, workspace, await loadLogView(workspace.ctx.logRoot, workspace.ctx.config));
+      return handler(c, workspace, await viewOf(workspace.ctx));
     };
     app.get(`/api/${path}`, run);
     app.get(`/api/w/:workspace/${path}`, run);

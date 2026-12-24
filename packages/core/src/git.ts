@@ -1,8 +1,9 @@
-import { execFile, spawn } from 'node:child_process';
+import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { AdrienError } from './errors.ts';
+import { assertWithin, type LogLimits, tooLarge } from './limits.ts';
 import { toPosix } from './log.ts';
 import { canonicalPath } from './paths.ts';
 
@@ -26,12 +27,17 @@ export async function assertSafeGit(version = () => git('.', ['--version'])): Pr
 }
 
 /** Runs git; resolves stdout, or null when git fails (not a repo, unknown ref, offline…). */
-export async function git(cwd: string, args: string[], env?: NodeJS.ProcessEnv): Promise<string | null> {
+export async function git(
+  cwd: string,
+  args: string[],
+  env?: NodeJS.ProcessEnv,
+  maxBytes = MAX_BUFFER,
+): Promise<string | null> {
   try {
     const { stdout } = await execFileAsync('git', [...HARDENING, ...args], {
       cwd,
       env,
-      maxBuffer: MAX_BUFFER,
+      maxBuffer: maxBytes,
       encoding: 'utf8',
     });
     return stdout;
@@ -44,6 +50,33 @@ export async function gitToplevel(dir: string): Promise<string | null> {
   if (!existsSync(dir)) return null;
   const out = await git(dir, ['rev-parse', '--show-toplevel']);
   return out ? canonicalPath(resolve(out.trim())) : null;
+}
+
+/** Stops a process and those it started: the helper git talks to a server with would otherwise outlive it. */
+function stopAll(child: ChildProcess): void {
+  if (process.platform !== 'win32') {
+    // Not SIGKILL: git removes its own locks when it is asked to stop.
+    process.kill(-(child.pid as number), 'SIGTERM');
+    return;
+  }
+  const taskkill = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' });
+  // Without it, git alone is stopped.
+  taskkill.on('error', () => child.kill());
+}
+
+/** Runs a git command that reaches a server for an organisation; false when it fails or takes longer than `timeoutMs`. */
+export function gitWithin(cwd: string, args: string[], env: NodeJS.ProcessEnv, timeoutMs: number): Promise<boolean> {
+  return new Promise((done) => {
+    const detached = process.platform !== 'win32';
+    const child = spawn('git', [...HARDENING, ...args], { cwd, env, stdio: 'ignore', detached });
+    const timer = setTimeout(() => stopAll(child), timeoutMs);
+    const end = (ok: boolean) => {
+      clearTimeout(timer);
+      done(ok);
+    };
+    child.on('error', () => end(false));
+    child.on('exit', (code) => end(code === 0));
+  });
 }
 
 async function isCommit(repoDir: string, ref: string): Promise<boolean> {
@@ -87,20 +120,42 @@ function catFileBatch(repoDir: string, specs: string[]): Promise<Buffer> {
   });
 }
 
+function sizedEntry(entry: string): { path: string; size: number } {
+  const tab = entry.indexOf('\t');
+  return {
+    path: entry.slice(tab + 1),
+    size: Number.parseInt(entry.slice(0, tab).split(' ').at(-1) as string, 10) || 0,
+  };
+}
+
 /** Files ending in `suffix` under `subdir` at `ref`, with paths relative to `repoDir` (the repo's top level). */
 export async function readTreeAtRef(
   repoDir: string,
   ref: string,
   subdir: string,
   suffix = '',
+  limits?: LogLimits,
 ): Promise<Array<{ path: string; text: string }>> {
-  const listing = await git(repoDir, ['ls-tree', '-r', '-z', '--name-only', ref, '--', subdir || '.']);
+  // Sizes are asked only when they matter: git then looks every file up, those of no interest included.
+  const shape = limits ? '-l' : '--name-only';
+  const listing = await git(
+    repoDir,
+    ['ls-tree', '-r', '-z', shape, ref, '--', subdir || '.'],
+    undefined,
+    limits?.listing,
+  );
+  // The ref is known to exist, so a listing that fails under a limit is one that is too long.
+  if (listing === null && limits) throw tooLarge('it has too many files');
   if (!listing) return [];
-  const paths = listing
+  // With sizes, an entry is `<mode> <type> <object> <size>\t<path>`; what is not a file has `-` for its size.
+  const entries = listing
     .slice(0, -1)
     .split('\0')
-    .filter((path) => path.endsWith(suffix));
-  if (!paths.length) return [];
+    .map((entry) => (limits ? sizedEntry(entry) : { path: entry, size: 0 }))
+    .filter(({ path }) => path.endsWith(suffix));
+  if (!entries.length) return [];
+  assertWithin(entries, limits);
+  const paths = entries.map(({ path }) => path);
   return parseBatch(
     await catFileBatch(
       repoDir,
@@ -128,9 +183,14 @@ export async function changedFiles(repoDir: string, base: string, head: string):
   return out === null ? null : out.split('\0').filter(Boolean).map(toPosix);
 }
 
-/** The text of one file at `ref`, or null when the ref or the file does not exist. */
-export async function readFileAtRef(repoDir: string, ref: string, path: string): Promise<string | null> {
-  return git(repoDir, ['show', `${ref}:${path}`]);
+/** The text of one file at `ref`, or null when the ref or the file does not exist, or it is over `maxBytes`. */
+export async function readFileAtRef(
+  repoDir: string,
+  ref: string,
+  path: string,
+  maxBytes?: number,
+): Promise<string | null> {
+  return git(repoDir, ['show', `${ref}:${path}`], undefined, maxBytes);
 }
 
 export async function remoteUrl(repoDir: string, remote = 'origin', env?: NodeJS.ProcessEnv): Promise<string | null> {

@@ -1,6 +1,8 @@
 import { join, relative } from 'node:path';
 import { CONFIG_FILE, type LogConfig, parseLogConfigText } from './config.ts';
+import type { Context } from './context.ts';
 import { git, gitToplevel, readFileAtRef, readTreeAtRef, resolveBaseRef } from './git.ts';
+import { HOSTED_LIMITS, type LogLimits } from './limits.ts';
 import { type LoadProblem, parseLogFiles, readWorkingLog, toPosix } from './log.ts';
 import type { Adr } from './model.ts';
 
@@ -70,8 +72,17 @@ function diff(base: Adr[], working: Adr[]): PendingChange[] {
   return pending;
 }
 
-export async function loadLogView(logRoot: string, config: LogConfig, fetched?: boolean): Promise<LogView> {
-  const working = readWorkingLog(logRoot, config);
+/** The view of a context's log, within the limits of a hosted server when it belongs to an organisation. */
+export const viewOf = (ctx: Context): Promise<LogView> =>
+  loadLogView(ctx.logRoot, ctx.config, undefined, ctx.isolation && HOSTED_LIMITS);
+
+export async function loadLogView(
+  logRoot: string,
+  config: LogConfig,
+  fetched?: boolean,
+  limits?: LogLimits,
+): Promise<LogView> {
+  const working = readWorkingLog(logRoot, config, limits);
   const top = fetched === false ? null : await gitToplevel(logRoot);
   const baseRef = top ? await resolveBaseRef(top) : null;
   const adrDirFromTop = top ? toPosix(relative(top, join(logRoot, config.adr_dir))) : '';
@@ -96,7 +107,7 @@ export async function loadLogView(logRoot: string, config: LogConfig, fetched?: 
   // A revision reads its ADRs with its own config: a branch that moves the log (or changes its id format) must not
   // hide what the default branch still holds where it always was.
   const configAt = async (ref: string): Promise<LogConfig> => {
-    const text = await readFileAtRef(top, ref, `${prefix}${CONFIG_FILE}`);
+    const text = await readFileAtRef(top, ref, `${prefix}${CONFIG_FILE}`, limits?.file);
     if (text === null) return config;
     try {
       return parseLogConfigText(text, `${ref}:${prefix}${CONFIG_FILE}`);
@@ -107,7 +118,7 @@ export async function loadLogView(logRoot: string, config: LogConfig, fetched?: 
   const logAt = async (ref: string) => {
     const atRef = await configAt(ref);
     const adrDir = toPosix(relative(top, join(logRoot, atRef.adr_dir)));
-    const files = await readTreeAtRef(top, ref, adrDir, '.md');
+    const files = await readTreeAtRef(top, ref, adrDir, '.md', limits);
     return parseLogFiles(
       files.map((f) => ({ path: f.path.slice(prefix.length), text: f.text })),
       atRef,

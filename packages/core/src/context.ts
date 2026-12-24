@@ -1,12 +1,13 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import YAML from 'yaml';
 import { CODE_CONFIG_FILE, CONFIG_FILE, findUp, type LogConfig, loadCodeRepoConfig, loadLogConfig } from './config.ts';
 import { assertConfigConfined, assertLinksConfined, assertNoCommittedState } from './confine.ts';
 import { AdrienError } from './errors.ts';
-import { git, gitToplevel, remoteUrl, resolveBaseRef } from './git.ts';
+import { git, gitToplevel, gitWithin, remoteUrl, resolveBaseRef } from './git.ts';
+import { assertWithin, HOSTED_LIMITS } from './limits.ts';
 import { toPosix } from './log.ts';
 import { canonicalPath, isInside } from './paths.ts';
 import { assertIsolatedUrl, isolatedEnv } from './remote.ts';
@@ -31,6 +32,8 @@ export interface Isolation {
   token?: (url: string) => Promise<string | null>;
   /** Where this organisation's clones are cached, instead of the server's own Adrien home. */
   home: string;
+  /** How long git may take to clone or fetch one of its logs, in milliseconds: a server that never answers holds it. */
+  gitTimeoutMs?: number;
   /** The git URLs of the logs of the organisation's workspaces: the only URLs a `common` field may name. */
   commonUrls: readonly string[];
 }
@@ -67,6 +70,14 @@ async function localEnv(rules?: Isolation): Promise<NodeJS.ProcessEnv | undefine
   return rules ? isolatedEnv(null, rules) : undefined;
 }
 
+const GIT_TIMEOUT_MS = 60_000;
+
+/** Runs git on a log; false when it fails. Self-hosted, a slow server is the operator's own to wait for or stop. */
+async function run(cwd: string, args: string[], env?: NodeJS.ProcessEnv, rules?: Isolation): Promise<boolean> {
+  if (rules && env) return gitWithin(cwd, args, env, rules.gitTimeoutMs ?? GIT_TIMEOUT_MS);
+  return (await git(cwd, args, env)) !== null;
+}
+
 export async function ensureCachedClone(url: string, home: string, rules?: Isolation): Promise<string> {
   if (rules) assertIsolatedUrl(url, rules);
   const local = await localEnv(rules);
@@ -83,19 +94,42 @@ export async function ensureCachedClone(url: string, home: string, rules?: Isola
     }
     throw new AdrienError('CONFIG_INVALID', `Expected cached ADR log origin ${url}, found ${origin ?? 'no origin'}`);
   }
+  const running = cloning.get(dir);
+  if (running) return running;
+  const clone = cloneInto(url, dir, rules).finally(() => cloning.delete(dir));
+  cloning.set(dir, clone);
+  return clone;
+}
+
+/** The clones this process is making, so that requests for one log share one. */
+const cloning = new Map<string, Promise<string>>();
+
+/** Clones beside `dir`, then renames: a clone that was interrupted is never taken for a whole one. */
+async function cloneInto(url: string, dir: string, rules?: Isolation): Promise<string> {
   mkdirSync(dirname(dir), { recursive: true });
-  if ((await git(home, ['clone', '--quiet', url, dir], rules && (await isolatedEnv(url, rules)))) === null) {
-    throw new AdrienError('CONFIG_INVALID', `Could not clone the ADR log from ${url}`);
+  const part = `${dir}.${randomUUID().slice(0, 8)}.part`;
+  try {
+    const env = rules && (await isolatedEnv(url, rules));
+    if (!(await run(dirname(dir), ['clone', '--quiet', url, part], env, rules))) {
+      throw new AdrienError('CONFIG_INVALID', `Could not clone the ADR log from ${url}`);
+    }
+    try {
+      renameSync(part, dir);
+    } catch (e) {
+      // Another process may have made the same clone meanwhile: it is as good.
+      if (!existsSync(join(dir, '.git'))) throw e;
+    }
+    return dir;
+  } finally {
+    rmSync(part, { recursive: true, force: true, maxRetries: 5 });
   }
-  return dir;
 }
 
 /** Brings a cached clone up to date. Throws when it cannot, so a caller never reports success on a stale copy. */
 export async function syncCachedClone(dir: string, rules?: Isolation): Promise<void> {
   const local = await localEnv(rules);
   const env = rules && (await isolatedEnv(await remoteUrl(dir, 'origin', local), rules));
-  const fetched = await git(dir, ['fetch', '--quiet', 'origin'], env);
-  if (fetched === null) {
+  if (!(await run(dir, ['fetch', '--quiet', 'origin'], env, rules))) {
     throw new AdrienError(
       'CONFIG_INVALID',
       'Could not fetch the ADR log from its origin: showing the last copy it had.',
@@ -103,7 +137,7 @@ export async function syncCachedClone(dir: string, rules?: Isolation): Promise<v
   }
   const ref = (await resolveBaseRef(dir)) ?? 'origin/HEAD';
   // A checkout runs the filters git is configured with: it gets the same environment as the fetch.
-  if ((await git(dir, ['checkout', '--quiet', '--detach', ref], env)) === null) {
+  if (!(await run(dir, ['checkout', '--quiet', '--detach', ref], env, rules))) {
     throw new AdrienError('CONFIG_INVALID', `Could not check out ${ref} in the cached ADR log.`);
   }
   // What was just fetched has not been judged yet.
@@ -144,6 +178,8 @@ async function loadConfinedConfig(logRoot: string): Promise<LogConfig> {
   try {
     assertLinksConfined(clone);
     await assertNoCommittedState(clone);
+    const size = statSync(join(logRoot, CONFIG_FILE), { throwIfNoEntry: false })?.size ?? 0;
+    assertWithin([{ path: CONFIG_FILE, size }], HOSTED_LIMITS);
     const config = loadLogConfig(logRoot);
     assertConfigConfined(clone, logRoot, config);
     return config;
