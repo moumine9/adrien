@@ -120,6 +120,8 @@ export async function resolveContext(opts: ResolveOptions): Promise<Context> {
   let located: { logRoot: string; readOnly: boolean; logSource: string };
   if (opts.log) {
     located = await locate(opts.log, cwd, home);
+  } else if (opts.isolation) {
+    throw new AdrienError('CONFIG_NOT_FOUND', 'No log was named: an organisation has no log of its own to discover.');
   } else {
     const logDir = findUp(cwd, CONFIG_FILE);
     const codeConfigDir = logDir ? null : findUp(cwd, CODE_CONFIG_FILE);
@@ -182,3 +184,6 @@ export function checkoutPaths(env: NodeJS.ProcessEnv): Record<string, string> {
   }
   return paths;
 }
+
+/** The checkouts a context may look into: none in an isolated one, since they are the server's own. */
+export const checkoutPathsOf = (ctx: Context): Record<string, string> => (ctx.isolation ? {} : checkoutPaths(ctx.env));

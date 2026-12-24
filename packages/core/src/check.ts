@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { anchorMatches, parseAnchor } from './anchors.ts';
 import { readCommon } from './common.ts';
 import { workspaceNameOf } from './config.ts';
-import { type Context, checkoutPaths, componentRoot } from './context.ts';
+import { type Context, checkoutPathsOf, componentRoot } from './context.ts';
 import { gitToplevel, listFiles } from './git.ts';
 import { lintAdrs } from './lint.ts';
 import type { Adr, Status } from './model.ts';
@@ -260,7 +260,7 @@ async function checkouts(ctx: Context, here: boolean): Promise<Map<string, strin
   }
   const logTop = (await gitToplevel(ctx.logRoot)) ?? ctx.logRoot;
   for (const [c, def] of Object.entries(ctx.config.components)) if (def.repo === '.') add(c, logTop);
-  for (const [c, path] of Object.entries(checkoutPaths(ctx.env))) if (c in ctx.config.components) add(c, path);
+  for (const [c, path] of Object.entries(checkoutPathsOf(ctx))) if (c in ctx.config.components) add(c, path);
   return roots;
 }
 

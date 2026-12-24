@@ -54,7 +54,8 @@ export async function resolveWorkspaces(opts: {
   env?: NodeJS.ProcessEnv;
   isolation?: Isolation;
 }): Promise<Workspaces> {
-  const specs = opts.specs.length ? opts.specs : [{}];
+  // With no log given, self-hosted discovers one from the working directory; an organisation just has none.
+  const specs = opts.specs.length || opts.isolation ? opts.specs : [{}];
   const all: Workspace[] = [];
   const byName = new Map<string, Workspace>();
   const logRoots = new Set<string>();

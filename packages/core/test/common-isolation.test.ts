@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { commonCloneDir, readCommon } from '../src/common.ts';
 import { CONFIG_FILE } from '../src/config.ts';
-import { ensureCachedClone, type Isolation, resolveContext } from '../src/context.ts';
+import { checkoutPathsOf, ensureCachedClone, type Isolation, resolveContext } from '../src/context.ts';
 import { resolveWorkspaces } from '../src/workspaces.ts';
 import { adrText, tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { commitAll, initRepo } from './helpers/git.ts';
@@ -113,4 +113,28 @@ test("workspaces are resolved under the organisation's own home and rules", asyn
   });
   expect(all[0]?.ctx.isolation).toBe(rules);
   expect(relative(rules.home, all[0]?.ctx.logRoot ?? '').startsWith('cache')).toBe(true);
+});
+
+test('an organisation with no workspace gets none, never the log found from the server folder', async () => {
+  const cwd = logRepo('victim');
+  const { all } = await resolveWorkspaces({ cwd, specs: [], env: {}, isolation: isolation() });
+  expect(all).toEqual([]);
+  await expect(resolveContext({ cwd, env: {}, isolation: isolation() })).rejects.toThrow(
+    expect.objectContaining({ code: 'CONFIG_NOT_FOUND' }),
+  );
+});
+
+test("an isolated context never reads the server's own checkouts", async () => {
+  const log = logRepo('acme');
+  const env = { ADRIEN_REPOS: 'web=/srv/other', ADRIEN_HOME: tmpDir() };
+  const ctx = await resolveContext({ cwd: log, log, env, isolation: isolation() });
+  expect(checkoutPathsOf(ctx)).toEqual({});
+  expect(checkoutPathsOf(await resolveContext({ cwd: log, log, env }))).toEqual({ web: '/srv/other' });
+});
+
+test('a common clone that cannot be made is no directory, not a raw error', async () => {
+  const missing = url(join(tmpDir(), 'gone'));
+  const root = logRepo('acme', { common: missing });
+  const ctx = await resolveContext({ cwd: root, log: root, env: {}, isolation: isolation([missing]) });
+  await expect(commonCloneDir(ctx)).resolves.toBeNull();
 });

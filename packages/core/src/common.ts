@@ -47,7 +47,9 @@ async function commonLocation(ctx: Context, source: string): Promise<string | nu
   if (!rules) return path;
   if (isAbsolute(source)) return null;
   const clone = (await gitToplevel(ctx.logRoot)) ?? ctx.logRoot;
-  return isInside(canonicalPath(path), clone) ? path : null;
+  // The resolved path is what gets read, so a link changed after the check is not followed.
+  const real = canonicalPath(path);
+  return isInside(real, clone) ? real : null;
 }
 
 /**
@@ -98,9 +100,14 @@ export async function readCommon(ctx: Context, env?: NodeJS.ProcessEnv): Promise
 export async function commonCloneDir(ctx: Context, env?: NodeJS.ProcessEnv): Promise<string | null> {
   const source = ctx.config.common;
   if (source === undefined || !isGitUrl(source)) return null;
-  const url = await commonLocation(ctx, source);
-  if (url === null) return null;
-  return ensureCachedClone(url, ctx.isolation?.home ?? adrienHome(env ?? ctx.env));
+  const rules = ctx.isolation;
+  if (!rules) return ensureCachedClone(source, adrienHome(env ?? ctx.env));
+  try {
+    const url = await commonLocation(ctx, source);
+    return url === null ? null : await ensureCachedClone(url, rules.home);
+  } catch {
+    return null;
+  }
 }
 
 /**
