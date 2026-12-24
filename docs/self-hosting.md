@@ -156,4 +156,6 @@ example.com {
 }
 ```
 
-Caddy passes the original `Host` header, so `ADRIEN_ALLOWED_HOSTS=adr.example.com` is enough.
+Caddy passes the original `Host` header, so set `ADRIEN_ALLOWED_HOSTS` to the name people open: `adr.example.com` in the
+first example, `example.com` in the second. Under a path, the other applications of that host share the page's origin, so
+their scripts can read Adrien's API with the visitor's saved login.
