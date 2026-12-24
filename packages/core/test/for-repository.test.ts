@@ -9,6 +9,7 @@ const CONFIG = `product: acme
 components:
   web: { repo: "git@github.com:acme/web.git", root: apps/site }
   docs: { repo: "." }
+  unplaced: { root: apps }
 `;
 
 const anchored = (id: string, component: string) =>
