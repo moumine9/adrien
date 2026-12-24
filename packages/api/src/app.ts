@@ -49,7 +49,11 @@ export interface ApiOptions {
   webDir?: string;
 }
 
-const HTTP_STATUS: Partial<Record<string, ContentfulStatusCode>> = { ADR_NOT_FOUND: 404, INVALID_INPUT: 400 };
+const HTTP_STATUS: Partial<Record<string, ContentfulStatusCode>> = {
+  ADR_NOT_FOUND: 404,
+  REPOSITORY_UNKNOWN: 404,
+  INVALID_INPUT: 400,
+};
 
 /** A refusal of the API itself (a workspace that does not exist, or one that must be named), with its own status. */
 class RouteError extends Error {
@@ -206,7 +210,7 @@ export function createApp(opts: ApiOptions): Hono {
   route('for', async (c, { ctx }, view) => {
     const paths = all(c, 'path');
     if (!paths.length) throw new AdrienError('INVALID_INPUT', 'Give at least one file: /api/for?path=src/a.ts');
-    const { files, notes, commonNotes } = await forFilesWithCommon(ctx, view, paths);
+    const { files, notes, commonNotes } = await forFilesWithCommon(ctx, view, paths, c.req.query('repository'));
     return c.json<ForResponse>({
       files,
       ...(notes.length > 0 ? { notes } : {}),

@@ -4,6 +4,7 @@ export type AdrienErrorCode =
   | 'CONFIG_EXISTS'
   | 'READ_ONLY_LOG'
   | 'ADR_NOT_FOUND'
+  | 'REPOSITORY_UNKNOWN'
   | 'ADR_LOCKED'
   | 'ADR_CONFLICT'
   | 'INVALID_INPUT'

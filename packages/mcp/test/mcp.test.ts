@@ -387,3 +387,20 @@ test('adr_propose_change on a stale revision fails with ADR_CONFLICT and writes 
   });
   expect(redo.isError).toBe(false);
 });
+
+test('adr_for_files answers for a repository the server does not run in', async () => {
+  const log = monorepo();
+  initRepo(log);
+  git(log, 'remote', 'add', 'origin', 'https://github.com/acme/mono.git');
+  const client = await connect({ cwd: tmpDir(), log });
+  const found = await call(client, 'adr_for_files', {
+    paths: ['apps/web/src/a.ts'],
+    repository: 'git@github.com:acme/mono.git',
+  });
+  expect(found.structured.files[0].decisions.map((d: { id: string }) => d.id)).toEqual(['ADR-0001']);
+  const unknown = await call(client, 'adr_for_files', {
+    paths: ['a.ts'],
+    repository: 'git@github.com:acme/else.git',
+  });
+  expect(unknown).toMatchObject({ isError: true, text: expect.stringContaining('No component') });
+});

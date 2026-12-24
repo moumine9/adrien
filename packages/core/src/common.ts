@@ -4,6 +4,7 @@ import { adrienHome, type Context, ensureCachedClone, resolveContext } from './c
 import { AdrienError } from './errors.ts';
 import { adrsForFiles, type FileDecisions, unverifiedBaseNote } from './for-files.ts';
 import { gitToplevel } from './git.ts';
+import { contextInRepository } from './in-repository.ts';
 import { canonicalPath, isInside } from './paths.ts';
 import { isGitUrl, normalizeRepoUrl } from './repo-url.ts';
 import { type LogView, loadLogView } from './view.ts';
@@ -145,9 +146,19 @@ export interface FilesWithCommon {
 
 /**
  * The decisions that govern `paths`, the product's own and its common log's, with the notes a caller shows. An
- * unreadable common log leaves the product's own decisions in place and adds a note.
+ * unreadable common log leaves the product's own decisions in place and adds a note. With `repository`, the paths are
+ * those of that code repository, relative to its root; without it, those of the folder the server runs in.
  */
-export async function forFilesWithCommon(ctx: Context, view: LogView, paths: string[]): Promise<FilesWithCommon> {
+export async function forFilesWithCommon(
+  ctx: Context,
+  view: LogView,
+  paths: string[],
+  repository?: string,
+): Promise<FilesWithCommon> {
+  if (repository === undefined && ctx.isolation) {
+    throw new AdrienError('INVALID_INPUT', 'Give `repository`, the address of the git remote of the code.');
+  }
+  const at = repository === undefined ? ctx : await contextInRepository(ctx, repository, paths);
   const read = await readCommon(ctx);
   const common = read && 'common' in read ? read.common : null;
   const commonNotes: string[] = [];
@@ -159,7 +170,7 @@ export async function forFilesWithCommon(ctx: Context, view: LogView, paths: str
   if (unreadable) commonNotes.push(unreadable);
   const ownBase = unverifiedBaseNote(view);
   return {
-    files: adrsForFiles(ctx, view, paths, common),
+    files: adrsForFiles(at, view, paths, common),
     notes: ownBase ? [ownBase] : [],
     commonNotes,
   };
