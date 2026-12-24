@@ -9,7 +9,7 @@ import { AdrienError } from './errors.ts';
 import { git, gitToplevel, remoteUrl, resolveBaseRef } from './git.ts';
 import { toPosix } from './log.ts';
 import { canonicalPath, isInside } from './paths.ts';
-import { isolatedEnv } from './remote.ts';
+import { assertIsolatedUrl, isolatedEnv } from './remote.ts';
 import { isGitUrl, normalizeRepoUrl } from './repo-url.ts';
 
 export interface CodeRepoContext {
@@ -22,6 +22,8 @@ export interface CodeRepoContext {
  * operator owns every log, and a log's files are trusted.
  */
 export interface Isolation {
+  /** Lets a log be named by a `file:` URL, which reads the server's disk: for tests, never for a hosted server. */
+  allowFileUrls?: boolean;
   /** A short-lived token for one of this organisation's repositories, or null when it needs none. */
   token?: (url: string) => Promise<string | null>;
   /** Where this organisation's clones are cached, instead of the server's own Adrien home. */
@@ -57,13 +59,20 @@ export function adrienHome(env: NodeJS.ProcessEnv = process.env): string {
   return env.ADRIEN_HOME || join(homedir(), '.adrien');
 }
 
+/** For a git question about a clone that reaches no network: nothing under isolation is answered by the server's config. */
+async function localEnv(rules?: Isolation): Promise<NodeJS.ProcessEnv | undefined> {
+  return rules ? isolatedEnv(null, rules) : undefined;
+}
+
 export async function ensureCachedClone(url: string, home: string, rules?: Isolation): Promise<string> {
+  if (rules) assertIsolatedUrl(url, rules);
+  const local = await localEnv(rules);
   const identity = normalizeRepoUrl(url);
   const prefix = identity.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(-40);
   const hash = createHash('sha256').update(identity).digest('hex').slice(0, 24);
   const dir = join(home, 'cache', `${prefix}-${hash}`);
   if (existsSync(join(dir, '.git'))) {
-    const origin = await remoteUrl(dir);
+    const origin = await remoteUrl(dir, 'origin', local);
     try {
       if (origin && normalizeRepoUrl(origin) === identity) return dir;
     } catch {
@@ -80,15 +89,18 @@ export async function ensureCachedClone(url: string, home: string, rules?: Isola
 
 /** Brings a cached clone up to date. Throws when it cannot, so a caller never reports success on a stale copy. */
 export async function syncCachedClone(dir: string, rules?: Isolation): Promise<void> {
-  const env = rules && (await isolatedEnv(await remoteUrl(dir), rules));
-  if ((await git(dir, ['fetch', '--quiet', 'origin'], env)) === null) {
+  const local = await localEnv(rules);
+  const env = rules && (await isolatedEnv(await remoteUrl(dir, 'origin', local), rules));
+  const fetched = await git(dir, ['fetch', '--quiet', 'origin'], env);
+  if (fetched === null) {
     throw new AdrienError(
       'CONFIG_INVALID',
       'Could not fetch the ADR log from its origin: showing the last copy it had.',
     );
   }
   const ref = (await resolveBaseRef(dir)) ?? 'origin/HEAD';
-  if ((await git(dir, ['checkout', '--quiet', '--detach', ref])) === null) {
+  // A checkout runs the filters git is configured with: it gets the same environment as the fetch.
+  if ((await git(dir, ['checkout', '--quiet', '--detach', ref], env)) === null) {
     throw new AdrienError('CONFIG_INVALID', `Could not check out ${ref} in the cached ADR log.`);
   }
   // What was just fetched has not been judged yet.

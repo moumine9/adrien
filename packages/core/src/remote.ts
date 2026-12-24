@@ -1,11 +1,35 @@
 import type { Isolation } from './context.ts';
+import { AdrienError } from './errors.ts';
 
 /** The variables git reads that stay: where its programs are and which certificates it trusts, never whom it acts as. */
-const KEPT = /^GIT_(SSL_|EXEC_PATH$)/i;
+const KEPT = /^GIT_(SSL_CAINFO|SSL_CAPATH|EXEC_PATH)$/i;
 const DROPPED = /^(GIT_|SSH_)/i;
 
 /** GitHub takes an installation token as the password of this user. */
 const basic = (token: string) => `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`;
+
+/**
+ * Refuses a log named any other way than a plain `https` URL: `file` reads the server's disk, `ssh` uses its keys, and a
+ * user name or password in the URL would be written into the clone. The URL is not repeated, as it may hold one.
+ */
+export function assertIsolatedUrl(url: string, rules: Isolation): void {
+  const parsed = URL.canParse(url) ? new URL(url) : null;
+  const plain = parsed?.protocol === 'https:' && !parsed.username && !parsed.password;
+  if (plain || (rules.allowFileUrls && parsed?.protocol === 'file:')) return;
+  throw new AdrienError(
+    'CONFIG_INVALID',
+    'An organisation names its logs by an https URL without user name or password.',
+  );
+}
+
+async function tokenFor(url: string, rules: Isolation): Promise<string | null> {
+  try {
+    return (await rules.token?.(url)) ?? null;
+  } catch {
+    // The provider's own words can name the app's key or other organisations.
+    throw new AdrienError('CONFIG_INVALID', 'Could not get a credential for this repository.');
+  }
+}
 
 /**
  * The environment of a git call that reaches `url` for one organisation (ADR-0042): none of the server's git settings,
@@ -25,18 +49,19 @@ export async function isolatedEnv(url: string | null, rules: Isolation): Promise
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     // Without ssh the server's own keys can never be used.
-    GIT_ALLOW_PROTOCOL: 'https:file',
+    GIT_ALLOW_PROTOCOL: rules.allowFileUrls ? 'https:file' : 'https',
   });
-  if (!url?.startsWith('https://') || !rules.token) return env;
-  const token = await rules.token(url);
-  if (!token) return env;
-  const { origin, pathname } = new URL(url);
-  return {
-    ...env,
-    GIT_CONFIG_COUNT: '2',
-    GIT_CONFIG_KEY_0: `http.${origin}${pathname}.extraHeader`,
-    GIT_CONFIG_VALUE_0: basic(token),
-    GIT_CONFIG_KEY_1: 'http.followRedirects',
-    GIT_CONFIG_VALUE_1: 'false',
-  };
+  // A redirection could lead the call, and what it carries, somewhere the organisation never named.
+  const config: Array<[string, string]> = [['http.followRedirects', 'false']];
+  if (url?.startsWith('https://')) {
+    const token = await tokenFor(url, rules);
+    const { origin, pathname } = new URL(url);
+    if (token) config.push([`http.${origin}${pathname}.extraHeader`, basic(token)]);
+  }
+  env.GIT_CONFIG_COUNT = String(config.length);
+  config.forEach(([key, value], i) => {
+    env[`GIT_CONFIG_KEY_${i}`] = key;
+    env[`GIT_CONFIG_VALUE_${i}`] = value;
+  });
+  return env;
 }

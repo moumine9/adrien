@@ -24,7 +24,7 @@ function logRepo(product: string, options: { common?: string; sub?: string; root
 }
 
 const url = (dir: string) => pathToFileURL(dir).href;
-const isolation = (commonUrls: string[] = []): Isolation => ({ home: tmpDir(), commonUrls });
+const isolation = (commonUrls: string[] = []): Isolation => ({ home: tmpDir(), commonUrls, allowFileUrls: true });
 
 /** The result of reading the common log of the log at `log`, resolved for one organisation. */
 async function commonOf(log: string, rules: Isolation) {

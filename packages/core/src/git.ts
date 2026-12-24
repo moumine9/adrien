@@ -121,8 +121,8 @@ export async function readFileAtRef(repoDir: string, ref: string, path: string):
   return git(repoDir, ['show', `${ref}:${path}`]);
 }
 
-export async function remoteUrl(repoDir: string, remote = 'origin'): Promise<string | null> {
-  return (await git(repoDir, ['remote', 'get-url', remote]))?.trim() || null;
+export async function remoteUrl(repoDir: string, remote = 'origin', env?: NodeJS.ProcessEnv): Promise<string | null> {
+  return (await git(repoDir, ['remote', 'get-url', remote], env))?.trim() || null;
 }
 
 export async function fetchOrigin(repoDir: string): Promise<boolean> {
