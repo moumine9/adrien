@@ -67,6 +67,8 @@ export async function resolveWorkspaces(opts: {
   const byName = new Map<string, Workspace>();
   const logRoots = new Set<string>();
   const refused: RefusedWorkspace[] = [];
+  // Where a log sits on the server, and which other workspaces exist, are not for an organisation's members (ADR-0040).
+  const at = (ctx: Context) => (opts.isolation ? 'This log' : `The log at ${ctx.logSource}`);
   const add = async (spec: WorkspaceSpec) => {
     if (spec.name !== undefined && !isWorkspaceName(spec.name)) {
       throw new AdrienError('INVALID_INPUT', `"${spec.name}" is not a valid workspace name.`);
@@ -77,12 +79,11 @@ export async function resolveWorkspaces(opts: {
     if (name === null) {
       throw new AdrienError(
         'INVALID_INPUT',
-        `The log at ${ctx.logSource} has no usable workspace name: set \`workspace\` in its adrien.config.yaml or pass name=<path>.`,
+        `${at(ctx)} has no usable workspace name: set \`workspace\` in its adrien.config.yaml${opts.isolation ? '' : ' or pass name=<path>'}.`,
       );
     }
     if (byName.has(name)) throw new AdrienError('CONFIG_INVALID', `Two workspaces are named "${name}".`);
-    if (logRoots.has(ctx.logRoot))
-      throw new AdrienError('CONFIG_INVALID', `The log at ${ctx.logSource} is listed twice.`);
+    if (logRoots.has(ctx.logRoot)) throw new AdrienError('CONFIG_INVALID', `${at(ctx)} is listed twice.`);
     const workspace = { name, ctx };
     all.push(workspace);
     byName.set(name, workspace);
@@ -107,16 +108,19 @@ export async function resolveWorkspaces(opts: {
       const workspace = byName.get(name);
       const why = workspace ? undefined : refused.find((r) => r.name === name);
       if (why) throw new AdrienError('CONFIG_INVALID', why.message);
-      if (!workspace)
-        throw new AdrienError('CONFIG_NOT_FOUND', `No workspace "${name}". Known: ${names().join(', ')}.`);
+      if (!workspace) {
+        const known = opts.isolation ? '' : ` Known: ${names().join(', ')}.`;
+        throw new AdrienError('CONFIG_NOT_FOUND', `No workspace "${name}".${known}`);
+      }
       return workspace;
     },
     only(): Workspace {
       const only = all.length === 1 ? all[0] : undefined;
       if (only) return only;
+      const several = opts.isolation ? 'name one' : `name one of ${names().join(', ')}`;
       throw new AdrienError(
         'CONFIG_NOT_FOUND',
-        `This instance has several workspaces: name one of ${names().join(', ')}.`,
+        opts.isolation && !all.length ? 'There is no workspace.' : `This instance has several workspaces: ${several}.`,
       );
     },
   };

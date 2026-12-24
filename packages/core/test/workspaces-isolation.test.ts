@@ -58,3 +58,36 @@ test('self-hosted still fails as a whole, and refuses nothing', async () => {
   ).rejects.toThrow(expect.objectContaining({ code: 'CONFIG_NOT_FOUND' }));
   expect((await resolveWorkspaces({ cwd: tmpDir(), env, specs: [{ log: good }] })).refused).toEqual([]);
 });
+
+/** A folder log named by its path, as a sub-folder log is. */
+function logDir(config: string): string {
+  const root = tmpDir();
+  writeFiles(root, { [CONFIG_FILE]: config });
+  initRepo(root);
+  return root;
+}
+
+test('a refusal of a log given by path says nothing of where it is', async () => {
+  const one = logDir('product: acme\n');
+  const nameless = logDir('product: "---"\n');
+  const all = await resolveWorkspaces({
+    cwd: tmpDir(),
+    specs: [{ log: one }, { name: 'again', log: one }, { log: nameless }],
+    isolation: isolation(),
+  });
+  expect(all.refused.map((r) => r.message)).toEqual([
+    'This log is listed twice.',
+    'This log has no usable workspace name: set `workspace` in its adrien.config.yaml.',
+  ]);
+});
+
+test('an unknown or unnamed workspace does not list the other ones', async () => {
+  const specs = [{ log: logUrl('product: acme\n') }, { log: logUrl('product: beta\n') }];
+  const all = await resolveWorkspaces({ cwd: tmpDir(), specs, isolation: isolation() });
+  expect(() => all.get('zzz')).toThrow(expect.objectContaining({ message: 'No workspace "zzz".' }));
+  expect(() => all.only()).toThrow(
+    expect.objectContaining({ message: 'This instance has several workspaces: name one.' }),
+  );
+  const none = await resolveWorkspaces({ cwd: tmpDir(), specs: [], isolation: isolation() });
+  expect(() => none.only()).toThrow(expect.objectContaining({ message: 'There is no workspace.' }));
+});
