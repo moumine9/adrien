@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import YAML from 'yaml';
 import { CODE_CONFIG_FILE, CONFIG_FILE, findUp, type LogConfig, loadCodeRepoConfig, loadLogConfig } from './config.ts';
-import { assertConfigConfined, assertLinksConfined } from './confine.ts';
+import { assertConfigConfined, assertLinksConfined, assertNoCommittedState } from './confine.ts';
 import { AdrienError } from './errors.ts';
 import { git, gitToplevel, remoteUrl, resolveBaseRef } from './git.ts';
 import { toPosix } from './log.ts';
@@ -117,8 +117,9 @@ async function detectCodeRepo(cwd: string, logRoot: string, config: LogConfig): 
 /** The config of an isolated log, read only once nothing in its clone can lead outside it (ADR-0040). */
 async function loadConfinedConfig(logRoot: string): Promise<LogConfig> {
   const clone = (await gitToplevel(logRoot)) ?? logRoot;
-  assertLinksConfined(clone);
   try {
+    assertLinksConfined(clone);
+    await assertNoCommittedState(clone);
     const config = loadLogConfig(logRoot);
     assertConfigConfined(clone, logRoot, config);
     return config;

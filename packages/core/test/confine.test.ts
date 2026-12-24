@@ -48,6 +48,9 @@ test.each([
   ['components:\n  web: { repo: ".", root: ../.. }\n', 'root of component web'],
   ["components:\n  web: { repo: '.', root: 'a\\..\\..' }\n", 'root of component web'],
   ["adr_dir: 'a\\..\\..'\n", 'adr_dir'],
+  // One folder name to the file system, three to whoever converts it: both readings must stay inside.
+  ["adr_dir: 'a\\b/../../victim'\n", 'adr_dir'],
+  ['adr_dir: adrien.config.yaml\n', 'adr_dir'],
 ])('a config path that leaves the clone is refused: %s', async (config, named) => {
   await expect(open(logRepo(config))).rejects.toThrow(refusal(named));
 });
@@ -140,4 +143,21 @@ test('a component with no root is the repository itself, in a config and in a st
     (d) => d.code === 'stale-anchor',
   );
   expect(stale?.message).toBe('Anchor "web:src/**" matches no file in the repository');
+});
+
+test('a log folder that is not in its clone is reported without the place of the clone', async () => {
+  const root = logRepo();
+  const error = await resolveContext({ cwd: root, log: join(root, 'gone'), env: {}, isolation: isolation() }).catch(
+    (e: Error) => e,
+  );
+  expect(error).toMatchObject({ code: expect.stringMatching(/^CONFIG_/) });
+  expect((error as Error).message).not.toContain(root);
+});
+
+test('a committed .adrien folder is refused, but the one Adrien makes is not', async () => {
+  const committed = logRepo('', { 'sub/.adrien/index.db': 'not ours' });
+  await expect(open(committed)).rejects.toThrow(refusal('.adrien'));
+  const own = logRepo();
+  writeFiles(own, { '.adrien/index.db': '' });
+  await expect(open(own)).resolves.toMatchObject({ logRoot: own });
 });

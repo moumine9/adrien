@@ -1,7 +1,8 @@
-import { readdirSync, realpathSync } from 'node:fs';
+import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { CONFIG_FILE, type LogConfig } from './config.ts';
 import { AdrienError } from './errors.ts';
+import { git } from './git.ts';
 import { toPosix } from './log.ts';
 import { isInside } from './paths.ts';
 
@@ -37,10 +38,23 @@ export function assertLinksConfined(clone: string, dir = clone): void {
 
 /** Refuses a config whose `adr_dir` or component `root` names a place outside the clone. */
 export function assertConfigConfined(clone: string, logRoot: string, config: LogConfig): void {
-  // Readers take `\` for `/` in these paths, so they are judged that way. An absolute one is joined to the root by some
-  // readers and resolved by others: neither may lead out.
-  if (!allowed(resolve(logRoot, toPosix(config.adr_dir)), clone)) throw refuse(`adr_dir in ${CONFIG_FILE}`);
+  // An absolute path is joined to the root by some readers and resolved by others: neither may lead out.
+  // The file system reads a `\` in a name as it is, other readers as `/`: both readings must stay inside.
+  const forms = [config.adr_dir, toPosix(config.adr_dir)].map((dir) => resolve(logRoot, dir));
+  if (!forms.every((path) => allowed(path, clone))) throw refuse(`adr_dir in ${CONFIG_FILE}`);
+  if (forms.some((path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() === false)) {
+    throw new AdrienError('CONFIG_INVALID', `adr_dir in ${CONFIG_FILE} is not a folder.`);
+  }
   for (const [id, component] of Object.entries(config.components)) {
     if (!allowed(resolve(clone, toPosix(component.root ?? '.')), clone)) throw refuse(`the root of component ${id}`);
   }
+}
+
+/**
+ * Refuses a repository that commits an `.adrien` folder: it is where Adrien opens its index database and its locks, so
+ * what is there must be Adrien's own, never a customer's.
+ */
+export async function assertNoCommittedState(clone: string): Promise<void> {
+  const tracked = await git(clone, ['ls-files', '--', ':(glob)**/.adrien/**', ':(glob)**/.adrien']);
+  if (tracked) throw new AdrienError('CONFIG_INVALID', 'This log cannot be served: it commits an .adrien folder.');
 }
