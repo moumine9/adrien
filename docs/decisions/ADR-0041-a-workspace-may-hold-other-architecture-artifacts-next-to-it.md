@@ -1,7 +1,7 @@
 ---
 id: ADR-0041
 title: A workspace may hold other architecture artifacts next to its decision log
-status: proposed
+status: accepted
 date: 2026-12-24
 review_on: 2027-06-24
 tags: [format, storage]

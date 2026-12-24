@@ -1,7 +1,7 @@
 ---
 id: ADR-0040
 title: In the hosted version an organisation is the boundary no data crosses
-status: proposed
+status: accepted
 date: 2026-12-24
 review_on: 2027-06-24
 tags: [storage, api]

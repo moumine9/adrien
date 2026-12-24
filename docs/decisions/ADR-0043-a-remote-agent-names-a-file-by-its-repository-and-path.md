@@ -1,7 +1,7 @@
 ---
 id: ADR-0043
 title: A remote agent names a file by its repository and path
-status: proposed
+status: accepted
 date: 2026-12-24
 review_on: 2027-06-24
 tags: [agents, api]

@@ -1,7 +1,7 @@
 ---
 id: ADR-0042
 title: The hosted version reaches repositories through an app installed on the forge, with short-lived credentials
-status: proposed
+status: accepted
 date: 2026-12-24
 review_on: 2027-06-24
 tags: [storage, workflow]
