@@ -289,7 +289,7 @@ async function checkAnchors(ctx: Context, adrs: Adr[], here: boolean, out: Diagn
           severity: 'warning',
           code: 'stale-anchor',
           ...at(adr),
-          message: `Anchor "${raw}" matches no file in ${root}`,
+          message: `Anchor "${raw}" matches no file in ${ctx.isolation ? componentRoot(ctx.config, component) || 'the repository' : root}`,
         });
       }
     }

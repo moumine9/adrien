@@ -87,7 +87,8 @@ test.skipIf(process.platform === 'win32')('a symbolic link cannot lead a common 
   const victim = logRepo('victim');
   const attacker = logRepo('attacker', { common: './link' });
   symlinkSync(victim, join(attacker, 'link'));
-  expect(await commonOf(attacker, isolation())).toEqual(refused('./link'));
+  // The log that holds such a link is not served at all (see confine.test.ts).
+  await expect(commonOf(attacker, isolation())).rejects.toThrow(expect.objectContaining({ code: 'CONFIG_INVALID' }));
 });
 
 test('a failure to read an allowed common log says nothing more than a refusal', async () => {
