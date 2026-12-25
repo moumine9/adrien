@@ -88,7 +88,7 @@ test('sync tries origin/HEAD when the cache has no resolvable default branch', a
   const git = vi.spyOn(gitModule, 'git').mockImplementation(async (_dir, args) => (args[0] === 'fetch' ? '' : null));
   try {
     await expect(syncCachedClone(dir)).rejects.toThrow('origin/HEAD');
-    expect(git).toHaveBeenCalledWith(dir, ['checkout', '--quiet', '--detach', 'origin/HEAD']);
+    expect(git).toHaveBeenCalledWith(dir, ['checkout', '--quiet', '--detach', 'origin/HEAD'], undefined);
   } finally {
     git.mockRestore();
   }

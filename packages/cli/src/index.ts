@@ -1,33 +1,17 @@
 #!/usr/bin/env node
-import { createInterface } from 'node:readline/promises';
-import { AdrienError } from '@adrien/core';
-import { runCli } from './program.ts';
+import { createRequire } from 'node:module';
 
-// Questions (such as the parent folder of the ADRs in `adrien init`) only when a person can answer them.
-const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
-const ask = interactive
-  ? async (question: string): Promise<string> => {
-      const rl = createInterface({ input: process.stdin, output: process.stdout });
-      const stop = new AbortController();
-      // Ctrl+C: with no listener readline only pauses, and the question would never be answered.
-      rl.on('SIGINT', () => stop.abort());
-      try {
-        return await rl.question(question, { signal: stop.signal });
-      } catch {
-        // Ctrl+C or Ctrl+D: the person left without answering.
-        process.stdout.write('\n');
-        throw new AdrienError('INVALID_INPUT', 'No answer was given, so nothing was written.');
-      } finally {
-        rl.close();
-      }
-    }
-  : undefined;
+// Only this file loads on a Node that is too old, so it imports nothing else before the check: the rest of Adrien may
+// use syntax or modules that Node does not have.
+const { engines } = createRequire(import.meta.url)('../package.json') as { engines: { node: string } };
+const required = Number.parseInt(engines.node.replace('>=', ''), 10);
+const current = process.versions.node;
 
-const { code, stdout, stderr } = await runCli(process.argv.slice(2), {
-  cwd: process.cwd(),
-  env: process.env,
-  ...(ask ? { ask } : {}),
-});
-process.stdout.write(stdout);
-process.stderr.write(stderr);
-process.exitCode = code;
+if (Number.parseInt(current, 10) < required) {
+  process.stderr.write(
+    `adrien: Node ${required} or later is required, and this is Node ${current}. Update Node, then try again.\n`,
+  );
+  process.exitCode = 1;
+} else {
+  await import('./main.ts');
+}

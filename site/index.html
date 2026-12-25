@@ -51,7 +51,7 @@
           <h2 id="install-title">Install</h2>
           <pre class="terminal"><code><span class="line">npx adrien</span></code></pre>
           <p>
-            Needs Node 22.13 or later. Prefer a global install? <code>npm install -g adrien</code> does the same.
+            Needs Node 26 or later. Prefer a global install? <code>npm install -g adrien</code> does the same.
           </p>
           <h3>Or the web visualizer in Docker</h3>
           <pre class="terminal"><code><span class="line">curl -O https://raw.githubusercontent.com/moumine9/adrien/main/compose.yaml</span><span class="line">echo "ADRIEN_TOKEN=$(openssl rand -hex 24)" &gt; .env</span><span class="line">echo "ADRIEN_LOG=https://github.com/acme/decisions.git" &gt;&gt; .env</span><span class="line">docker compose up -d</span></code></pre>

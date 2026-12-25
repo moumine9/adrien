@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { changedFiles, gitToplevel, listFiles, readFileAtRef, readTreeAtRef } from '../src/git.ts';
+import { HOSTED_LIMITS } from '../src/limits.ts';
 import { tmpDir, writeFiles } from './helpers/fixtures.ts';
 import { commitAll, git, initRepo } from './helpers/git.ts';
 
@@ -53,6 +54,9 @@ test('a ref that starts with a dash is read as a ref, never as an option to git'
   git(root, 'update-ref', 'refs/heads/-dash', 'HEAD');
   expect(await readFileAtRef(root, '-dash', 'docs/decisions/ADR-0001.md')).toBe('decision\n');
   expect(await readFileAtRef(root, '-dash', 'docs/decisions/missing.md')).toBeNull();
+  // The limits of a hosted log ask git for sizes, in calls of their own.
+  expect(await readFileAtRef(root, '-dash', 'docs/decisions/ADR-0001.md', HOSTED_LIMITS)).toBe('decision\n');
+  expect(await readTreeAtRef(root, '-dash', 'docs/decisions', '', HOSTED_LIMITS)).toHaveLength(1);
   expect(await readTreeAtRef(root, '-dash', 'docs/decisions')).toEqual([
     { path: 'docs/decisions/ADR-0001.md', text: 'decision\n' },
   ]);

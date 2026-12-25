@@ -1,5 +1,5 @@
 # Adrien, self-hosted: the read-only API and web visualizer for a decision log. See docs/self-hosting.md.
-FROM node:24-slim
+FROM node:26-slim
 
 # The package to install, with its version: --build-arg ADRIEN_PACKAGE=adrien@<version>. There is no default, so an
 # image always holds a version someone chose; the release workflow passes the version of the tag it builds.
@@ -9,8 +9,8 @@ RUN test -n "$ADRIEN_PACKAGE" \
 
 # git is how Adrien reads a log's default branch and follows a remote one. git refuses a repository that another user
 # owns, and a log mounted at /log usually belongs to the host's user, so git trusts /log and /data and nothing else. The
-# clones under /data/cache are made by the user that runs the server, so they need no entry. This image's git (Debian
-# bookworm, 2.39) matches whole paths only: a log mounted below /log, such as /log/web, is not trusted.
+# clones under /data/cache are made by the user that runs the server, so they need no entry. git matches these
+# paths whole: a log mounted below /log, such as /log/web, is not trusted.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/* \

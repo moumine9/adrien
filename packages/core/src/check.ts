@@ -2,8 +2,9 @@ import { join } from 'node:path';
 import { anchorMatches, parseAnchor } from './anchors.ts';
 import { readCommon } from './common.ts';
 import { workspaceNameOf } from './config.ts';
-import { type Context, checkoutPaths, componentRoot } from './context.ts';
+import { type Context, checkoutPathsOf, componentRoot } from './context.ts';
 import { gitToplevel, listFiles } from './git.ts';
+import { HOSTED_LIMITS } from './limits.ts';
 import { lintAdrs } from './lint.ts';
 import type { Adr, Status } from './model.ts';
 import { parseRef } from './ref.ts';
@@ -260,7 +261,7 @@ async function checkouts(ctx: Context, here: boolean): Promise<Map<string, strin
   }
   const logTop = (await gitToplevel(ctx.logRoot)) ?? ctx.logRoot;
   for (const [c, def] of Object.entries(ctx.config.components)) if (def.repo === '.') add(c, logTop);
-  for (const [c, path] of Object.entries(checkoutPaths(ctx.env))) if (c in ctx.config.components) add(c, path);
+  for (const [c, path] of Object.entries(checkoutPathsOf(ctx))) if (c in ctx.config.components) add(c, path);
   return roots;
 }
 
@@ -282,14 +283,14 @@ async function checkAnchors(ctx: Context, adrs: Adr[], here: boolean, out: Diagn
       unverified.push(component);
       continue;
     }
-    const files = await listFiles(root);
+    const files = await listFiles(root, '', ctx.isolation && HOSTED_LIMITS);
     for (const { adr, raw, glob } of uses) {
       if (!files.some((f) => anchorMatches({ component, glob }, component, f))) {
         out.push({
           severity: 'warning',
           code: 'stale-anchor',
           ...at(adr),
-          message: `Anchor "${raw}" matches no file in ${root}`,
+          message: `Anchor "${raw}" matches no file in ${ctx.isolation ? componentRoot(ctx.config, component) || 'the repository' : root}`,
         });
       }
     }

@@ -9,6 +9,7 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -16,6 +17,7 @@ import { dirname, join, posix } from 'node:path';
 import type { LogConfig } from './config.ts';
 import { AdrienError } from './errors.ts';
 import { isAdrFile, parseAdr, serializeAdr } from './frontmatter.ts';
+import { assertWithin, type LogLimits } from './limits.ts';
 import type { Adr } from './model.ts';
 import { canonicalPath, isInside } from './paths.ts';
 import { slugify } from './slug.ts';
@@ -49,17 +51,23 @@ export function parseLogFiles(files: Array<{ path: string; text: string }>, conf
   return { adrs, problems };
 }
 
-export function readWorkingLog(logRoot: string, config: LogConfig): LoadedLog {
+export function readWorkingLog(logRoot: string, config: LogConfig, limits?: LogLimits): LoadedLog {
   const adrDir = join(logRoot, config.adr_dir);
   if (!existsSync(adrDir)) return { adrs: [], problems: [] };
-  const files = readdirSync(adrDir, { recursive: true, encoding: 'utf8' })
+  const names = readdirSync(adrDir, { recursive: true, encoding: 'utf8' })
     .map(toPosix)
     .filter((rel) => rel.endsWith('.md'))
-    .sort()
-    .map((rel) => ({
-      path: posix.join(toPosix(config.adr_dir), rel),
-      text: readFileSync(join(adrDir, rel), 'utf8'),
-    }));
+    .sort();
+  if (limits) {
+    assertWithin(
+      names.map((rel) => ({ path: posix.join(toPosix(config.adr_dir), rel), size: statSync(join(adrDir, rel)).size })),
+      limits,
+    );
+  }
+  const files = names.map((rel) => ({
+    path: posix.join(toPosix(config.adr_dir), rel),
+    text: readFileSync(join(adrDir, rel), 'utf8'),
+  }));
   return parseLogFiles(files, config);
 }
 

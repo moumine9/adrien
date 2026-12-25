@@ -2,6 +2,7 @@ import {
   type Adr,
   AdrIndex,
   AdrienError,
+  assertCanLocate,
   type Context,
   createAdr,
   type Filters,
@@ -75,11 +76,12 @@ export function registerTools(server: McpServer, opts: ServerOptions): void {
     {
       title: 'Decisions governing files',
       description:
-        'Call this BEFORE editing code. For each file, returns the architecture decisions that govern it, with the review_rule to follow. binding:true means an accepted decision on the default branch; binding:false is a pending proposal or a hint. A decision with `workspace` set comes from the common log the product names. If `notes` is present, read it: it says the default branch could not be found, so bindingness is unverified. If `common_notes` is present, read it too: it concerns the common log only (no default branch, or could not be read) and does not affect the own decisions of the product. A decision with `exemption` set does not apply to that file: an accepted exception of the product departs from it (`exemption.by` names one of them), and every exception that covers the file holds a rule to follow and is listed too. A file with `component: null` is outside every component the log declares, so no decision can be found for it: that does not mean none applies. An empty `decisions` means no decision covers the file. `nearby` lists accepted decisions of the same component anchored to other paths, closest folders first, and `nearby_omitted` counts the ones left out (adr_list with that component lists them all): they do not govern the file and are not binding, so read their titles, and if one should govern this file, follow it and tell the user its anchors need widening. Apply each review_rule to the code you write or change; do not rewrite other code only to make it comply, unless the user asks you to.',
-      inputSchema: { paths: z.array(z.string().min(1)).min(1).max(50) },
+        'Call this BEFORE editing code. For each file, returns the architecture decisions that govern it, with the review_rule to follow. binding:true means an accepted decision on the default branch; binding:false is a pending proposal or a hint. A decision with `workspace` set comes from the common log the product names. If `notes` is present, read it: it says the default branch could not be found, so bindingness is unverified. If `common_notes` is present, read it too: it concerns the common log only (no default branch, or could not be read) and does not affect the own decisions of the product. A decision with `exemption` set does not apply to that file: an accepted exception of the product departs from it (`exemption.by` names one of them), and every exception that covers the file holds a rule to follow and is listed too. A file with `component: null` is outside every component the log declares, so no decision can be found for it: that does not mean none applies. An empty `decisions` means no decision covers the file. `nearby` lists accepted decisions of the same component anchored to other paths, closest folders first, and `nearby_omitted` counts the ones left out (adr_list with that component lists them all): they do not govern the file and are not binding, so read their titles, and if one should govern this file, follow it and tell the user its anchors need widening. Inside the code repository, give paths only. If this server does not run there, also pass `repository`, the address of its git remote (`git remote get-url origin`, without any user name or token), and paths relative to its root. Apply each review_rule to the code you write or change; do not rewrite other code only to make it comply, unless the user asks you to.',
+      inputSchema: { paths: z.array(z.string().min(1)).min(1).max(50), repository: z.string().min(1).optional() },
     },
-    handler(opts, async ({ paths }: { paths: string[] }, ctx, view) => {
-      const { files, notes, commonNotes } = await forFilesWithCommon(ctx, view, paths);
+    handler(opts, async ({ paths, repository }: { paths: string[]; repository?: string }, ctx, view) => {
+      await assertCanLocate(ctx, repository);
+      const { files, notes, commonNotes } = await forFilesWithCommon(ctx, view, paths, repository);
       return ok({
         files,
         ...(notes.length > 0 ? { notes } : {}),

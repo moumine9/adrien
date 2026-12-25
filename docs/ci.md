@@ -71,7 +71,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - name: Write the review
         env:
           BASE: ${{ github.base_ref }}
@@ -110,7 +110,7 @@ named `ADRIEN_REVIEW_TOKEN` (Settings, CI/CD, Variables). It must never be commi
 
 ```yaml
 adrien-review:
-  image: node:22
+  image: node:26
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:

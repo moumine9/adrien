@@ -3,7 +3,7 @@
 Only the `adrien` package (`packages/cli`) is published. Releases are tagged `vX.Y.Z` and published by the release
 workflow, with provenance, when the tag is pushed.
 
-`main` is protected: every change, a release included, goes through a pull request with the four `test` checks and the `e2e` check green.
+`main` is protected: every change, a release included, goes through a pull request with the two `test` checks and the `e2e` check green.
 
 ## Steps
 
@@ -21,7 +21,7 @@ being asked. Each step shows the manual commands it replaces.
 2. Read the new `CHANGELOG.md` entry, and edit the wording if a line would not mean much to someone who has not seen the
    commit. Commit the edit on the release branch.
 3. Push the branch and open the pull request: `git push -u origin release/X.Y.Z`, then open it against `main`. The
-   checks are the four `test` checks and the `e2e` check.
+   checks are the two `test` checks and the `e2e` check.
 4. Merge it once Codex approves and the checks pass.
 5. Fetch and tag the merge commit on `main`: `pnpm release tag`. It refuses unless `origin/main` has the same version in
    `packages/cli/package.json`, `origin/main:CHANGELOG.md` has an entry for it, and no `vX.Y.Z` tag exists locally or on
