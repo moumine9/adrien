@@ -8,7 +8,7 @@ tags: [api, release]
 components: [api, cli]
 code: [api:src/auth.ts, cli:src/commands/serve.ts]
 review_rule: "adrien serve holds no user accounts, roles or SSO code: it stays one shared token or an authenticating proxy in front. People and the roles administrator, maintainer and reader exist only in a hosted version, where a person who signs in is a maintainer unless a role says otherwise."
-related: [ADR-0023, ADR-0003]
+related: [ADR-0023, ADR-0003, ADR-0044]
 origin: agent
 ---
 
