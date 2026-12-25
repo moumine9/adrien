@@ -1,14 +1,14 @@
 ---
 id: ADR-0046
 title: Require Node 26 or later
-status: proposed
+status: accepted
 date: 2026-12-25
 review_on: 2027-06-25
 tags: [storage]
 components: [core, cli]
 code: [core:src/index-db.ts, core:src/sqlite.ts, cli:package.json]
 review_rule: The index uses node:sqlite with FTS5 and needs no native build; the packages, the CI and the documentation all name Node 26 as the minimum version.
-related: [ADR-0005]
+supersedes: [ADR-0005]
 origin: agent
 ---
 
@@ -27,7 +27,7 @@ Adrien requires Node 26 or later. The index stays as ADR-0005 decided: node:sqli
 
 A later LTS becomes the minimum only by a new decision, not by a routine update.
 
-This supersedes ADR-0005 once accepted.
+This supersedes ADR-0005.
 
 ## Rationale
 
