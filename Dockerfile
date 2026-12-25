@@ -1,5 +1,5 @@
 # Adrien, self-hosted: the read-only API and web visualizer for a decision log. See docs/self-hosting.md.
-FROM node:24-slim
+FROM node:26-slim
 
 # `adrien@latest` by default; pass --build-arg ADRIEN_PACKAGE=adrien@<version> to pin one.
 ARG ADRIEN_PACKAGE=adrien@latest
