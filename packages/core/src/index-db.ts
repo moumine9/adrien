@@ -116,7 +116,11 @@ function toRow(r: Record<string, SQLInputValue>): AdrRow {
 
 /** A per-log SQLite cache of the ADRs, rebuilt incrementally from the markdown. Never committed. */
 export class AdrIndex {
-  private constructor(private readonly db: DatabaseSync) {}
+  private readonly db: DatabaseSync;
+
+  private constructor(db: DatabaseSync) {
+    this.db = db;
+  }
 
   static async open(logRoot: string): Promise<AdrIndex> {
     const { DatabaseSync } = await loadSqlite();

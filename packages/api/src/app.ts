@@ -68,12 +68,13 @@ const HTTP_STATUS: Partial<Record<string, ContentfulStatusCode>> = {
 
 /** A refusal of the API itself (a workspace that does not exist, or one that must be named), with its own status. */
 class RouteError extends Error {
-  constructor(
-    readonly status: ContentfulStatusCode,
-    readonly code: string,
-    message: string,
-  ) {
+  readonly status: ContentfulStatusCode;
+  readonly code: string;
+
+  constructor(status: ContentfulStatusCode, code: string, message: string) {
     super(message);
+    this.status = status;
+    this.code = code;
   }
 }
 
