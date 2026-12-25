@@ -56,6 +56,9 @@ test('a ref that starts with a dash is read as a ref, never as an option to git'
   expect(await readFileAtRef(root, '-dash', 'docs/decisions/missing.md')).toBeNull();
   // The limits of a hosted log ask git for sizes, in calls of their own.
   expect(await readFileAtRef(root, '-dash', 'docs/decisions/ADR-0001.md', HOSTED_LIMITS)).toBe('decision\n');
+  await expect(
+    readFileAtRef(root, '-dash', 'docs/decisions/ADR-0001.md', { ...HOSTED_LIMITS, file: 1 }),
+  ).rejects.toThrow('is over');
   expect(await readTreeAtRef(root, '-dash', 'docs/decisions', '', HOSTED_LIMITS)).toHaveLength(1);
   expect(await readTreeAtRef(root, '-dash', 'docs/decisions')).toEqual([
     { path: 'docs/decisions/ADR-0001.md', text: 'decision\n' },
