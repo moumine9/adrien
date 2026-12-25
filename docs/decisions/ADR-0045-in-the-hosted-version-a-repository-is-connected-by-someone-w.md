@@ -1,7 +1,7 @@
 ---
 id: ADR-0045
 title: In the hosted version a repository is connected by someone who administers it on the forge
-status: proposed
+status: accepted
 date: 2026-12-25
 review_on: 2027-06-25
 tags: [storage, workflow]

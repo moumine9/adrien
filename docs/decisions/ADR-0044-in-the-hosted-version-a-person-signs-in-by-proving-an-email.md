@@ -1,7 +1,7 @@
 ---
 id: ADR-0044
 title: In the hosted version a person signs in by proving an email address, without a password
-status: proposed
+status: accepted
 date: 2026-12-25
 review_on: 2027-06-25
 tags: [api]
