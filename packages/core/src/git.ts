@@ -159,9 +159,10 @@ export async function readTreeAtRef(
 ): Promise<Array<{ path: string; text: string }>> {
   // Sizes are asked only when they matter: git then looks every file up, those of no interest included.
   const shape = limits ? '-l' : '--name-only';
+  // ls-tree takes no `--` after --end-of-options: it would list a file named `--` as one more path.
   const listing = await git(
     repoDir,
-    ['ls-tree', '-r', '-z', shape, ref, '--', subdir || '.'],
+    ['ls-tree', '-r', '-z', shape, '--end-of-options', ref, subdir || '.'],
     undefined,
     limits?.listing,
   );
@@ -212,8 +213,9 @@ export async function readFileAtRef(
   limits?: LogLimits,
 ): Promise<string | null> {
   const object = `${ref}:${path}`;
-  if (limits) assertWithin([{ path, size: Number(await git(repoDir, ['cat-file', '-s', object])) }], limits);
-  return git(repoDir, ['show', object]);
+  if (limits)
+    assertWithin([{ path, size: Number(await git(repoDir, ['cat-file', '-s', '--end-of-options', object])) }], limits);
+  return git(repoDir, ['show', '--end-of-options', object]);
 }
 
 export async function remoteUrl(repoDir: string, remote = 'origin', env?: NodeJS.ProcessEnv): Promise<string | null> {

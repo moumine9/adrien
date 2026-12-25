@@ -16,10 +16,11 @@ Each release publishes a prebuilt image to GitHub Container Registry as `ghcr.io
 and arm64 (Apple Silicon), and `:latest` points at the newest release. Releases 0.5.0 to 0.11.0 have an amd64 image
 only, and earlier ones have none. From 0.12.1, the same images are also on Docker Hub as `doris73/adrien:<version>` and
 `doris73/adrien:latest`, with the same digests. Use either image in place of `adrien` in the commands below, or build
-it yourself from the Dockerfile as shown here.
+it yourself from the Dockerfile as shown here. The build needs the version of the npm package to install, such as
+`adrien@0.12.1`, or `adrien@latest` for the newest release; without `ADRIEN_PACKAGE` it stops.
 
 ```sh
-docker build -t adrien --build-arg ADRIEN_PACKAGE=adrien@latest https://github.com/moumine9/adrien.git
+docker build -t adrien --build-arg ADRIEN_PACKAGE=adrien@<version> https://github.com/moumine9/adrien.git
 ```
 
 Read a log from a git URL. The server fetches it every five minutes (`--sync-every`), and the same for a common log that a product names by a
@@ -41,6 +42,10 @@ container with `--user "$(id -u):$(id -g)"`:
 docker run -d --name adrien -p 4310:4310 -v /srv/decisions:/log \
   -e ADRIEN_TOKEN=… -e ADRIEN_ALLOWED_HOSTS=adr.example.com adrien
 ```
+
+Mount the checkout at `/log` itself. Git in the image trusts a checkout that another user owns only at `/log` (and
+`/data`), so one mounted in a folder below it, such as `/log/web`, is refused unless it belongs to the user the
+container runs as.
 
 The image checks itself with `GET /healthz`, which needs no token and shows nothing.
 
@@ -71,8 +76,8 @@ publishes the port on this computer only, and keeps the cloned logs and their se
 
 If `docker compose up` or `docker compose pull` reports `no matching manifest for linux/arm64` (Apple Silicon), the
 release you pull predates the arm64 images: pull a newer one, or build the image yourself with
-`docker build -t ghcr.io/moumine9/adrien:latest https://github.com/moumine9/adrien.git`, then run
-`docker compose up -d`.
+`docker build -t ghcr.io/moumine9/adrien:latest --build-arg ADRIEN_PACKAGE=adrien@latest https://github.com/moumine9/adrien.git`,
+then run `docker compose up -d`.
 
 - Update to the newest release: `docker compose pull && docker compose up -d`. To stay on one release instead, replace
   `latest` in `compose.yaml` with its version, such as `0.12.0`.

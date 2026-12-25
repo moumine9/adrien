@@ -1,0 +1,28 @@
+# Weekly update pull requests for the workspace's npm packages and for the GitHub Actions the workflows use.
+# The changelog is made from commit subjects (docs/releasing.md), so the prefixes keep these updates out of it:
+# chore(deps) and chore(deps-dev) for npm, ci(deps) for actions. Minor and patch updates come grouped in one pull
+# request per ecosystem; a major update comes on its own, since it may need code changes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]

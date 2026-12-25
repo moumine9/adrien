@@ -1,16 +1,29 @@
 # Adrien, self-hosted: the read-only API and web visualizer for a decision log. See docs/self-hosting.md.
+# Installed on the machine that builds, whatever the image is for: the package is plain JavaScript, and npm on
+# Node 26 appears to crash now and then when an arm64 processor is emulated.
+FROM --platform=$BUILDPLATFORM node:26-slim AS package
+
+# The package to install, with its version: --build-arg ADRIEN_PACKAGE=adrien@<version>. There is no default, so an
+# image always holds a version someone chose; the release workflow passes the version of the tag it builds.
+ARG ADRIEN_PACKAGE
+RUN test -n "$ADRIEN_PACKAGE" \
+ || { echo "Pass the version to install: --build-arg ADRIEN_PACKAGE=adrien@<version>" >&2; exit 1; }
+RUN npm install --global "${ADRIEN_PACKAGE}"
+
 FROM node:26-slim
 
-# `adrien@latest` by default; pass --build-arg ADRIEN_PACKAGE=adrien@<version> to pin one.
-ARG ADRIEN_PACKAGE=adrien@latest
-
-# git is how Adrien reads a log's default branch and follows a remote one.
+# git is how Adrien reads a log's default branch and follows a remote one. git refuses a repository that another user
+# owns, and a log mounted at /log usually belongs to the host's user, so git trusts /log and /data and nothing else. The
+# clones under /data/cache are made by the user that runs the server, so they need no entry. git matches these
+# paths whole: a log mounted below /log, such as /log/web, is not trusted.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
- && git config --system --add safe.directory '*' \
- && npm install --global ${ADRIEN_PACKAGE} \
- && npm cache clean --force
+ && git config --system --add safe.directory /log \
+ && git config --system --add safe.directory /data
+
+COPY --from=package /usr/local/lib/node_modules/adrien /usr/local/lib/node_modules/adrien
+RUN ln -s ../lib/node_modules/adrien/dist/index.js /usr/local/bin/adrien
 
 # /data holds the cached clone of a remote log; /log is where a local log is mounted.
 ENV ADRIEN_HOME=/data

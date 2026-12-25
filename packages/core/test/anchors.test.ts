@@ -1,4 +1,4 @@
-import { anchorMatches, excerpt, parseAnchor } from '../src/anchors.ts';
+import { anchorMatches, excerpt, parseAnchor, section } from '../src/anchors.ts';
 import type { Adr } from '../src/model.ts';
 
 test('parseAnchor splits on the first ":"', () => {
@@ -36,4 +36,10 @@ test('excerpt truncates at 600 characters with an ellipsis', () => {
   const text = excerpt(withBody(`\n## Rationale\n\n${'x'.repeat(700)}\n`));
   expect(text).toHaveLength(600);
   expect(text.endsWith('…')).toBe(true);
+});
+
+test('section matches its heading as plain text, even with characters that mean something in a pattern', () => {
+  expect(section('\n## Why (and how)\n\nBecause.\n', 'Why (and how)')).toBe('Because.');
+  expect(section('\n## Why and how\n\nNot this one.\n', 'Why (and how)')).toBeNull();
+  expect(section('\n## C++\n\nFast.\n', 'C++')).toBe('Fast.');
 });
