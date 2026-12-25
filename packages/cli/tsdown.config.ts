@@ -4,7 +4,7 @@ export default defineConfig({
   entry: ['src/index.ts'],
   format: 'esm',
   platform: 'node',
-  target: 'node22',
+  target: 'node26',
   fixedExtension: false,
   deps: { alwaysBundle: [/^@adrien\//] },
   dts: false,

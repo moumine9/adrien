@@ -29,7 +29,7 @@ for people and agents alike: **which decisions govern the code I am about to cha
 
 ## Install
 
-Needs Node 22.13 or later, and git 2.38 or later: Adrien relies on a git safety setting that older versions ignore.
+Needs Node 26 or later, and git 2.38 or later: Adrien relies on a git safety setting that older versions ignore.
 
 ```sh
 npx adrien --help        # or: npm install -g adrien
