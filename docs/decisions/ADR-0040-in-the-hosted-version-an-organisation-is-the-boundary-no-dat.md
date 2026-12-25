@@ -8,7 +8,7 @@ tags: [storage, api]
 components: [core, api]
 code: [core:src/context.ts, core:src/common.ts, core:src/git.ts, core:src/log.ts, core:src/view.ts, core:src/index-db.ts]
 review_rule: In the hosted version every clone, index, query, credential and log line belongs to one organisation, and nothing written in a log's files (its common field included) can make the server read outside that organisation.
-related: [ADR-0001, ADR-0023, ADR-0030, ADR-0032, ADR-0034]
+related: [ADR-0001, ADR-0023, ADR-0030, ADR-0032, ADR-0034, ADR-0044, ADR-0045]
 origin: agent
 ---
 

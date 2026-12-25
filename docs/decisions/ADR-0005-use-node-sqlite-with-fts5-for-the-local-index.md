@@ -1,12 +1,13 @@
 ---
 id: ADR-0005
 title: Use node:sqlite with FTS5 for the local index
-status: accepted
+status: superseded
 date: 2026-11-18
 tags: [storage]
 components: [core]
 code: [core:src/index-db.ts, core:src/sqlite.ts]
 review_rule: The index uses node:sqlite and needs no native build; the minimum Node version stays at 22.13.
+superseded_by: ADR-0046
 deciders: [moumine9]
 ---
 
