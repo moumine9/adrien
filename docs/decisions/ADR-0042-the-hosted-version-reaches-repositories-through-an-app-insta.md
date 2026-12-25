@@ -8,7 +8,7 @@ tags: [storage, workflow]
 components: [core]
 code: [core:src/git.ts, core:src/context.ts]
 review_rule: The hosted version never asks for, stores or logs a person's password or personal access token; it uses short-lived credentials from an app the customer installed, limited to the repositories they chose, and never writes to a default branch.
-related: [ADR-0002, ADR-0003, ADR-0023, ADR-0030, ADR-0040]
+related: [ADR-0002, ADR-0003, ADR-0023, ADR-0030, ADR-0040, ADR-0045]
 origin: agent
 ---
 
