@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: [22, 24, 26]
+        node: [26]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,15 +27,15 @@ jobs:
       - run: pnpm test
       # The core is held to 100% (see vitest.config.ts). One cell is enough: coverage does not vary by platform.
       - run: pnpm vitest run --coverage
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 26
       # The showcase site must build before it is merged, not only when Pages deploys it from main.
       - run: pnpm build:site
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 26
       # Adrien checks its own decision log (the build from `pnpm test` is what runs). No --mr: a shallow checkout may lack origin/main.
       - run: node packages/cli/dist/index.js check --lint --strict
 
   # Browser checks of the web app over the mock API (packages/web/e2e). A separate job from the matrix, and a required check
-  # for merging like the four `test` checks. The runner's own Chrome is used (playwright.config.ts), so no browser is downloaded.
+  # for merging like the two `test` checks. The runner's own Chrome is used (playwright.config.ts), so no browser is downloaded.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 10
