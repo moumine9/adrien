@@ -21,15 +21,15 @@
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^26",
     "@types/picomatch": "^4.0.3",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "conventional-changelog": "^8.1.3",
-    "conventional-changelog-conventionalcommits": "^10.4.1",
-    "markdown-it": "^15.0.3",
+    "conventional-changelog-conventionalcommits": "^10.4.3",
+    "markdown-it": "^15.2.0",
     "markdownlint-cli2": "^0.25.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
