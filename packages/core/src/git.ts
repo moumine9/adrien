@@ -7,11 +7,20 @@ import { canonicalPath } from './paths.ts';
 
 const execFileAsync = promisify(execFile);
 const MAX_BUFFER = 256 * 1024 * 1024;
+/**
+ * A repository may commit a folder laid out like a git directory, whose config git would then obey, commands included.
+ * With this, git enters a bare repository only when one is named to it.
+ */
+const HARDENING = ['-c', 'safe.bareRepository=explicit'];
 
 /** Runs git; resolves stdout, or null when git fails (not a repo, unknown ref, offline…). */
 export async function git(cwd: string, args: string[]): Promise<string | null> {
   try {
-    const { stdout } = await execFileAsync('git', args, { cwd, maxBuffer: MAX_BUFFER, encoding: 'utf8' });
+    const { stdout } = await execFileAsync('git', [...HARDENING, ...args], {
+      cwd,
+      maxBuffer: MAX_BUFFER,
+      encoding: 'utf8',
+    });
     return stdout;
   } catch {
     return null;
@@ -54,7 +63,7 @@ function parseBatch(out: Buffer, paths: string[]): Array<{ path: string; text: s
 
 function catFileBatch(repoDir: string, specs: string[]): Promise<Buffer> {
   return new Promise((done, fail) => {
-    const child = spawn('git', ['cat-file', '--batch', '-z'], { cwd: repoDir });
+    const child = spawn('git', [...HARDENING, 'cat-file', '--batch', '-z'], { cwd: repoDir });
     const chunks: Buffer[] = [];
     child.stdout.on('data', (c: Buffer) => chunks.push(c));
     child.on('error', fail);
