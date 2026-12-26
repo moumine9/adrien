@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readCommon } from '../src/common.ts';
 import { CONFIG_FILE } from '../src/config.ts';
@@ -55,4 +56,21 @@ test.each([
 
 test('the git these tests run with is recent enough', async () => {
   await expect(assertSafeGit()).resolves.toBeUndefined();
+});
+
+test.runIf(process.platform === 'win32')('a committed git.exe is never run in place of git', async () => {
+  const root = tmpDir();
+  // Any other program will do: this one does not answer as git does.
+  copyFileSync(process.execPath, join(root, 'git.exe'));
+  const version = () => spawnSync('git', ['--version'], { cwd: root, encoding: 'utf8' }).stdout;
+  expect(version()).toMatch(/^git version/);
+  expect(await git(root, ['--version'])).toMatch(/^git version/);
+  // Without the setting, Windows runs the committed one: this is what it is for.
+  const set = process.env.NoDefaultCurrentDirectoryInExePath;
+  delete process.env.NoDefaultCurrentDirectoryInExePath;
+  try {
+    expect(version().trim()).toBe(process.version);
+  } finally {
+    process.env.NoDefaultCurrentDirectoryInExePath = set;
+  }
 });
