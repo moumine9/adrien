@@ -12,6 +12,8 @@ const MAX_BUFFER = 256 * 1024 * 1024;
  * With this, git enters a bare repository only when one is named to it.
  */
 const HARDENING = ['-c', 'safe.bareRepository=explicit'];
+// Windows looks for a program in the current folder first, unless this is set: a repository could commit a `git.exe`.
+process.env.NoDefaultCurrentDirectoryInExePath = '1';
 
 /** Runs git; resolves stdout, or null when git fails (not a repo, unknown ref, offline…). */
 export async function git(cwd: string, args: string[]): Promise<string | null> {
