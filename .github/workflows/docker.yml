@@ -15,7 +15,12 @@ on:
 jobs:
   build:
     if: github.event_name != 'push'
-    runs-on: ubuntu-latest
+    # The image is started on a machine of each kind it is published for: a build for another kind proves less.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -40,28 +45,31 @@ jobs:
           build-args: ADRIEN_PACKAGE=adrien@latest
       - name: Smoke test the container
         run: bash scripts/docker-smoke.sh adrien:test
-      # A release publishes amd64 and arm64: check here that both build, so a tag does not find out first.
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/build-push-action@v7
+      # A release builds both on one amd64 machine: check that here, so a tag does not find out first.
+      - if: matrix.runner == 'ubuntu-latest'
+        uses: docker/setup-qemu-action@v4
+      - if: matrix.runner == 'ubuntu-latest'
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: false
           platforms: linux/amd64,linux/arm64
           build-args: ADRIEN_PACKAGE=adrien@latest
 
-  publish:
+  # Tests the image of THIS release before anything is pushed: the build job only ever sees the previous release.
+  check:
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v7
       - id: names
-        run: |
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       # release.yml publishes the npm package for this tag at the same time. The image installs it, so wait for it.
       - name: Wait for the npm package
         # The registry lists a version in its metadata minutes before it serves the package file, and `npm install` in
@@ -79,6 +87,30 @@ jobs:
             sleep 30
           done
       - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: adrien:test
+          build-args: ADRIEN_PACKAGE=adrien@${{ steps.names.outputs.version }}
+      - name: Smoke test the release image
+        run: bash scripts/docker-smoke.sh adrien:test
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: names
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -92,16 +124,6 @@ jobs:
             latest=auto
           tags: |
             type=semver,pattern={{version}}
-      # Test the image of THIS release before anything is pushed: the build job only ever sees the previous release.
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: false
-          load: true
-          tags: adrien:test
-          build-args: ADRIEN_PACKAGE=adrien@${{ steps.names.outputs.version }}
-      - name: Smoke test the release image
-        run: bash scripts/docker-smoke.sh adrien:test
       # Apple Silicon and other arm64 machines pull the arm64 image; the package is plain JavaScript, so it builds the same.
       - uses: docker/setup-qemu-action@v4
       - uses: docker/build-push-action@v7
