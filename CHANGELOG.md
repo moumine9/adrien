@@ -1,3 +1,9 @@
+## [0.12.2](https://github.com/moumine9/adrien/compare/v0.12.1...v0.12.2) (2026-12-26)
+
+### Bug Fixes
+
+* **core:** security: reading a decision log could run a command chosen by whoever wrote its repository, through a committed folder that looks like a git repository. git now ignores such folders. This needs git 2.38 or later: with an older git the problem remains ([678b3bb](https://github.com/moumine9/adrien/commit/678b3bbe43727a8aef92a2e1dd28135048ababe3))
+
 ## [0.12.1](https://github.com/moumine9/adrien/compare/v0.12.0...v0.12.1) (2026-11-29)
 
 ### Documentation
