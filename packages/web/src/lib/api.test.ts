@@ -37,6 +37,21 @@ describe('api', () => {
     expect(calls).toEqual([expected]);
   });
 
+  it('says when each request is sent, in UTC', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-27T09:30:15.250Z'), toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const sent: Array<string | null> = [];
+    const answer = createMockFetch();
+    stubFetch((input, init) => {
+      sent.push(new Headers(init?.headers).get('x-datetime'));
+      return answer(input, init);
+    });
+    await api.meta(undefined);
+    vi.setSystemTime(new Date('2026-12-27T09:31:00Z'));
+    await api.meta(undefined);
+    expect(sent).toEqual(['2026-12-27T09:30:15.250Z', '2026-12-27T09:31:00.000Z']);
+  });
+
   it('passes the decision filters as query parameters', async () => {
     stubFetch(createMockFetch());
     await api.adrs(undefined, { ...EMPTY_FILTERS, tag: ['security'], status: ['accepted'], pending: true, q: 'vault' });

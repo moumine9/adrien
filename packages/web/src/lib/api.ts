@@ -55,7 +55,9 @@ export async function apiGet<T>(path: string, params?: URLSearchParams, signal?:
   const url = query ? `${path}?${query}` : path;
   let res: Response;
   try {
-    res = await fetch(`${pageFolder()}${url}`, { headers: { accept: 'application/json' }, signal });
+    // The time is for the log of whoever serves this page.
+    const headers = { accept: 'application/json', 'x-datetime': new Date().toISOString() };
+    res = await fetch(`${pageFolder()}${url}`, { headers, signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     throw new ApiRequestError(
