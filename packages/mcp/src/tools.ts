@@ -8,10 +8,10 @@ import {
   type Filters,
   forFilesWithCommon,
   type LogView,
-  loadLogView,
   resolveContext,
   STATUSES,
   updateAdr,
+  viewOf,
   workingRevision,
 } from '@adrien/core';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -35,8 +35,13 @@ const strings = z.array(z.string());
 const status = z.array(z.enum(STATUSES));
 
 async function load(opts: ServerOptions): Promise<{ ctx: Context; view: LogView }> {
-  const ctx = await resolveContext({ cwd: opts.cwd, log: opts.log, env: opts.env ?? process.env });
-  return { ctx, view: await loadLogView(ctx.logRoot, ctx.config) };
+  const ctx = await resolveContext({
+    cwd: opts.cwd,
+    log: opts.log,
+    env: opts.env ?? process.env,
+    isolation: opts.isolation,
+  });
+  return { ctx, view: await viewOf(ctx) };
 }
 
 /** Every call re-reads the log, so a tool never answers from state another process has since changed. */
@@ -50,7 +55,9 @@ function handler<A>(
       return await run(args, ctx, view);
     } catch (e) {
       if (e instanceof AdrienError) return fail(`${e.code}: ${e.message}`);
-      throw e;
+      opts.onInternalError?.(e as Error);
+      if (!opts.isolation) throw e;
+      return fail('INTERNAL_ERROR: Something went wrong.');
     }
   };
 }
@@ -163,8 +170,7 @@ export function registerTools(server: McpServer, opts: ServerOptions): void {
     'adr_get',
     {
       title: 'Read one decision',
-      description:
-        'The full ADR: the binding version on the default branch, and any pending change to it, with `revision`, the version of the working copy that adr_propose_change must be based on.',
+      description: `The full ADR: the binding version on the default branch, and any pending change to it, with \`revision\`, the version of the working copy${opts.isolation ? '' : ' that adr_propose_change must be based on'}.`,
       inputSchema: { id: z.string().min(1) },
     },
     handler(opts, ({ id }: { id: string }, _ctx, view) => {
@@ -182,6 +188,9 @@ export function registerTools(server: McpServer, opts: ServerOptions): void {
       });
     }),
   );
+
+  // An organisation's log is a clone: what an agent wrote there would reach nobody.
+  if (opts.isolation) return;
 
   server.registerTool(
     'adr_propose',
